@@ -1,44 +1,16 @@
 "use client";
 
 export function BrandLogo({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
-  if (light) {
-    return (
-      <div className={`inline-flex items-center gap-2.5 select-none ${compact ? "" : "py-0.5"}`}>
-        {/* Sharp Gold & White Architectural Building Icon */}
-        <svg
-          viewBox="0 0 40 40"
-          className={compact ? "w-8 h-8 shrink-0" : "w-10 h-10 shrink-0"}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <rect x="2" y="2" width="36" height="36" rx="10" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" />
-          <path d="M12 31V16L19 10L26 16V31H12Z" fill="#FFFFFF" fillOpacity="0.95" />
-          <path d="M23 31V19L29 15V31H23Z" fill="#FFB000" />
-          <rect x="16" y="18" width="2.5" height="3" rx="0.5" fill="#08245B" />
-          <rect x="20" y="18" width="2.5" height="3" rx="0.5" fill="#08245B" />
-          <rect x="16" y="23" width="2.5" height="3" rx="0.5" fill="#08245B" />
-          <rect x="20" y="23" width="2.5" height="3" rx="0.5" fill="#08245B" />
-          <circle cx="11.5" cy="11.5" r="2.5" fill="#FF8500" />
-        </svg>
-
-        <div className="leading-none">
-          <div className="font-extrabold tracking-wider text-sm sm:text-base text-white">
-            RAJAVATAR
-          </div>
-          <div className="font-bold tracking-[0.16em] text-[9px] sm:text-[10px] text-amber-300 mt-0.5">
-            CONSTRUCTIONS
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="inline-flex items-center select-none">
+    <div
+      className={`inline-flex items-center select-none ${
+        light ? "bg-white/95 px-2.5 py-1 rounded-xl shadow-sm" : ""
+      }`}
+    >
       <img
         src="/images/rajavatar-logo.png"
         alt="Rajavatar Constructions"
-        className={compact ? "h-9 w-auto object-contain" : "h-12 w-auto object-contain"}
+        className={compact ? "h-8 w-auto object-contain" : "h-12 w-auto object-contain"}
       />
     </div>
   );

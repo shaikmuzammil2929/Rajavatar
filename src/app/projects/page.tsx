@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Plus, Search, MapPin, ChevronRight, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { getStatusBadgeClass, humanizeStatus, formatINR } from "@/lib/format";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 interface ProjectItem {
@@ -43,6 +45,7 @@ export default function ProjectsPage() {
   const [tab, setTab] = useState("ALL");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
 
@@ -52,18 +55,20 @@ export default function ProjectsPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const loadData = async () => {
+    setLoading(true);
+    setError("");
+    const goLogin = () => router.push("/login");
     const [meRes, prjRes] = await Promise.all([
-      fetch("/api/auth/me"),
-      fetch("/api/projects"),
+      safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
+      safeFetchJson<{ projects: ProjectItem[] }>("/api/projects", goLogin),
     ]);
-    if (meRes.status === 401) {
-      router.push("/login");
+    if (meRes.error || prjRes.error) {
+      setError(meRes.error || prjRes.error || "Failed to load projects.");
+      setLoading(false);
       return;
     }
-    const meData = await meRes.json();
-    const prjData = await prjRes.json();
-    setUser(meData.user);
-    setProjects(prjData.projects || []);
+    if (meRes.data) setUser(meRes.data.user);
+    if (prjRes.data) setProjects(prjRes.data.projects || []);
     setLoading(false);
   };
 
@@ -93,11 +98,14 @@ export default function ProjectsPage() {
     setSubmitting(false);
   };
 
-  if (loading || !user) {
+  if (loading) return <PageLoading text="Loading Projects..." />;
+  if (error || !user) {
     return (
-      <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center">
-        <div className="text-[#08245B] font-bold">Loading Projects...</div>
-      </div>
+      <PageError
+        error={error || "Session expired."}
+        onRetry={loadData}
+        onBackToLogin={() => router.push("/login")}
+      />
     );
   }
 

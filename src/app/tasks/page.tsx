@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Plus, CheckCircle2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { getStatusBadgeClass, humanizeStatus } from "@/lib/format";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 export default function TasksPage() {
@@ -16,15 +18,29 @@ export default function TasksPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const load = async () => {
-    const [meRes, taskRes] = await Promise.all([fetch("/api/auth/me"), fetch("/api/tasks")]);
-    if (meRes.status === 401) return router.push("/login");
-    setUser((await meRes.json()).user);
-    const t = await taskRes.json();
-    setTasks(t.tasks || []);
-    setProjects(t.projects || []);
-    if (!projectId && t.projects?.[0]) setProjectId(t.projects[0].id);
+    setLoading(true);
+    setError("");
+    const goLogin = () => router.push("/login");
+    const [meRes, taskRes] = await Promise.all([
+      safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
+      safeFetchJson<{ tasks: any[]; projects: any[] }>("/api/tasks", goLogin),
+    ]);
+    if (meRes.error || taskRes.error) {
+      setError(meRes.error || taskRes.error || "Failed to load tasks.");
+      setLoading(false);
+      return;
+    }
+    if (meRes.data) setUser(meRes.data.user);
+    if (taskRes.data) {
+      setTasks(taskRes.data.tasks || []);
+      setProjects(taskRes.data.projects || []);
+      if (!projectId && taskRes.data.projects?.[0]) setProjectId(taskRes.data.projects[0].id);
+    }
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -57,7 +73,16 @@ export default function TasksPage() {
     await load();
   };
 
-  if (!user) return null;
+  if (loading) return <PageLoading text="Loading Tasks..." />;
+  if (error || !user) {
+    return (
+      <PageError
+        error={error || "Session expired."}
+        onRetry={load}
+        onBackToLogin={() => router.push("/login")}
+      />
+    );
+  }
 
   const filtered = tasks.filter((t) => tab === "ALL" || t.status === tab);
 

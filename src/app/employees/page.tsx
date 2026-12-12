@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { getStatusBadgeClass, humanizeStatus } from "@/lib/format";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 export default function EmployeesPage() {
@@ -22,18 +24,41 @@ export default function EmployeesPage() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [employees, setEmployees] = useState<any[]>([]);
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadData = async () => {
+    setLoading(true);
+    setError("");
+    const goLogin = () => router.push("/login");
+    const [meRes, empRes] = await Promise.all([
+      safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
+      safeFetchJson<{ employees: any[] }>("/api/employees", goLogin),
+    ]);
+    if (meRes.error || empRes.error) {
+      setError(meRes.error || empRes.error || "Failed to load employees.");
+      setLoading(false);
+      return;
+    }
+    if (meRes.data) setUser(meRes.data.user);
+    if (empRes.data) setEmployees(empRes.data.employees || []);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    Promise.all([fetch("/api/auth/me"), fetch("/api/employees")]).then(
-      async ([meRes, empRes]) => {
-        if (meRes.status === 401) return router.push("/login");
-        setUser((await meRes.json()).user);
-        setEmployees((await empRes.json()).employees || []);
-      }
-    );
-  }, [router]);
+    loadData();
+  }, []);
 
-  if (!user) return null;
+  if (loading) return <PageLoading text="Loading Employees..." />;
+  if (error || !user) {
+    return (
+      <PageError
+        error={error || "Session expired."}
+        onRetry={loadData}
+        onBackToLogin={() => router.push("/login")}
+      />
+    );
+  }
 
   const activeCount = employees.filter((e) => e.status === "ACTIVE").length;
   const leaveCount = employees.filter((e) => e.status === "ON_LEAVE").length;

@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { formatINR, getStatusBadgeClass, humanizeStatus } from "@/lib/format";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 export default function ProjectDetailsPage() {
@@ -21,28 +23,34 @@ export default function ProjectDetailsPage() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [project, setProject] = useState<any>(null);
   const [tab, setTab] = useState("Overview");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    const goLogin = () => router.push("/login");
+    const [meRes, prjRes] = await Promise.all([
+      safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
+      safeFetchJson<{ project: any }>(`/api/projects/${id}`, goLogin),
+    ]);
+    if (meRes.error || prjRes.error) {
+      setError(meRes.error || prjRes.error || "Failed to load project details.");
+      setLoading(false);
+      return;
+    }
+    if (meRes.data) setUser(meRes.data.user);
+    if (prjRes.data) setProject(prjRes.data.project);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    Promise.all([fetch("/api/auth/me"), fetch(`/api/projects/${id}`)]).then(
-      async ([meRes, prjRes]) => {
-        if (meRes.status === 401) {
-          router.push("/login");
-          return;
-        }
-        const me = await meRes.json();
-        const prj = await prjRes.json();
-        setUser(me.user);
-        setProject(prj.project);
-      }
-    );
-  }, [id, router]);
+    load();
+  }, [id]);
 
-  if (!user || !project) {
-    return (
-      <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center text-[#08245B] font-bold">
-        Loading Project Details...
-      </div>
-    );
+  if (loading) return <PageLoading text="Loading Project Details..." />;
+  if (error || !user || !project) {
+    return <PageError error={error || "Project not found."} onRetry={load} onBackToLogin={() => router.push("/login")} />;
   }
 
   return (

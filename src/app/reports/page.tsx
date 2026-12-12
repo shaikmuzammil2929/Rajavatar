@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { formatINR } from "@/lib/format";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 export default function ReportsPage() {
@@ -23,22 +25,39 @@ export default function ReportsPage() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [data, setData] = useState<any>(null);
   const [selectedReport, setSelectedReport] = useState<string>("summary");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadData = async () => {
+    setLoading(true);
+    setError("");
+    const goLogin = () => router.push("/login");
+    const [meRes, repRes] = await Promise.all([
+      safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
+      safeFetchJson("/api/reports", goLogin),
+    ]);
+    if (meRes.error || repRes.error) {
+      setError(meRes.error || repRes.error || "Failed to load reports.");
+      setLoading(false);
+      return;
+    }
+    if (meRes.data) setUser(meRes.data.user);
+    if (repRes.data) setData(repRes.data);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    Promise.all([fetch("/api/auth/me"), fetch("/api/reports")]).then(
-      async ([meRes, repRes]) => {
-        if (meRes.status === 401) return router.push("/login");
-        setUser((await meRes.json()).user);
-        setData(await repRes.json());
-      }
-    );
-  }, [router]);
+    loadData();
+  }, []);
 
-  if (!user || !data) {
+  if (loading) return <PageLoading text="Loading Reports..." />;
+  if (error || !user || !data) {
     return (
-      <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center text-[#08245B] font-bold">
-        Loading Reports...
-      </div>
+      <PageError
+        error={error || "Session expired."}
+        onRetry={loadData}
+        onBackToLogin={() => router.push("/login")}
+      />
     );
   }
 

@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { formatINR, getStatusBadgeClass, humanizeStatus } from "@/lib/format";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 interface ApprovalItem {
@@ -38,22 +40,25 @@ export default function ApprovalsPage() {
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [tab, setTab] = useState("PENDING");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [actingId, setActingId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
 
   const loadData = async () => {
+    setLoading(true);
+    setError("");
+    const goLogin = () => router.push("/login");
     const [meRes, appRes] = await Promise.all([
-      fetch("/api/auth/me"),
-      fetch("/api/approvals?status=ALL"),
+      safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
+      safeFetchJson<{ approvals: ApprovalItem[] }>("/api/approvals?status=ALL", goLogin),
     ]);
-    if (meRes.status === 401) {
-      router.push("/login");
+    if (meRes.error || appRes.error) {
+      setError(meRes.error || appRes.error || "Failed to load approvals.");
+      setLoading(false);
       return;
     }
-    const me = await meRes.json();
-    const app = await appRes.json();
-    setUser(me.user);
-    setApprovals(app.approvals || []);
+    if (meRes.data) setUser(meRes.data.user);
+    if (appRes.data) setApprovals(appRes.data.approvals || []);
     setLoading(false);
   };
 
@@ -82,11 +87,14 @@ export default function ApprovalsPage() {
     setActingId(null);
   };
 
-  if (loading || !user) {
+  if (loading) return <PageLoading text="Loading Approval Centre..." />;
+  if (error || !user) {
     return (
-      <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center text-[#08245B] font-bold">
-        Loading Approval Centre...
-      </div>
+      <PageError
+        error={error || "Session expired."}
+        onRetry={loadData}
+        onBackToLogin={() => router.push("/login")}
+      />
     );
   }
 

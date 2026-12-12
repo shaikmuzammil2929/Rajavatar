@@ -12,31 +12,47 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 export default function ProcurementPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadData = async () => {
+    setLoading(true);
+    setError("");
+    const goLogin = () => router.push("/login");
+    const [meRes, procRes] = await Promise.all([
+      safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
+      safeFetchJson("/api/procurement", goLogin),
+    ]);
+    if (meRes.error || procRes.error) {
+      setError(meRes.error || procRes.error || "Failed to load procurement.");
+      setLoading(false);
+      return;
+    }
+    if (meRes.data) setUser(meRes.data.user);
+    if (procRes.data) setData(procRes.data);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    Promise.all([fetch("/api/auth/me"), fetch("/api/procurement")]).then(
-      async ([meRes, procRes]) => {
-        if (meRes.status === 401) {
-          router.push("/login");
-          return;
-        }
-        setUser((await meRes.json()).user);
-        setData(await procRes.json());
-      }
-    );
-  }, [router]);
+    loadData();
+  }, []);
 
-  if (!user || !data) {
+  if (loading) return <PageLoading text="Loading Procurement..." />;
+  if (error || !user || !data) {
     return (
-      <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center text-[#08245B] font-bold">
-        Loading Procurement...
-      </div>
+      <PageError
+        error={error || "Session expired."}
+        onRetry={loadData}
+        onBackToLogin={() => router.push("/login")}
+      />
     );
   }
 

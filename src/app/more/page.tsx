@@ -17,20 +17,33 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 export default function MorePage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    const res = await safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", () => router.push("/login"));
+    if (res.error) setError(res.error);
+    if (res.data) setUser(res.data.user);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    fetch("/api/auth/me").then(async (r) => {
-      if (r.status === 401) router.push("/login");
-      else setUser((await r.json()).user);
-    });
-  }, [router]);
+    load();
+  }, []);
 
-  if (!user) return null;
+  if (loading) return <PageLoading text="Loading Modules..." />;
+  if (error || !user) {
+    return <PageError error={error || "Session expired."} onRetry={load} onBackToLogin={() => router.push("/login")} />;
+  }
 
   const modules = [
     { label: "Tasks & Work Management", href: "/tasks", icon: CheckSquare, show: true },

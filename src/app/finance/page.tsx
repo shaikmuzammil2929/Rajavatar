@@ -7,6 +7,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Plus, Landmark, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { formatINR } from "@/lib/format";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 const COLORS = ["#0755AD", "#EF4444", "#FF8500", "#16A34A", "#7C3AED"];
@@ -16,27 +18,39 @@ export default function FinancePage() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [data, setData] = useState<any>(null);
   const [tab, setTab] = useState("Overview");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadData = async () => {
+    setLoading(true);
+    setError("");
+    const goLogin = () => router.push("/login");
+    const [meRes, finRes] = await Promise.all([
+      safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
+      safeFetchJson("/api/finance", goLogin),
+    ]);
+    if (meRes.error || finRes.error) {
+      setError(meRes.error || finRes.error || "Failed to load finance data.");
+      setLoading(false);
+      return;
+    }
+    if (meRes.data) setUser(meRes.data.user);
+    if (finRes.data) setData(finRes.data);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    Promise.all([fetch("/api/auth/me"), fetch("/api/finance")]).then(
-      async ([meRes, finRes]) => {
-        if (meRes.status === 401) {
-          router.push("/login");
-          return;
-        }
-        const me = await meRes.json();
-        const fin = await finRes.json();
-        setUser(me.user);
-        setData(fin);
-      }
-    );
-  }, [router]);
+    loadData();
+  }, []);
 
-  if (!user || !data) {
+  if (loading) return <PageLoading text="Loading Finance & Accounts..." />;
+  if (error || !user || !data) {
     return (
-      <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center text-[#08245B] font-bold">
-        Loading Finance & Accounts...
-      </div>
+      <PageError
+        error={error || "Session expired."}
+        onRetry={loadData}
+        onBackToLogin={() => router.push("/login")}
+      />
     );
   }
 
