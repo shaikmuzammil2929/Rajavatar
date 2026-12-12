@@ -6,13 +6,17 @@ import { useRouter } from "next/navigation";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import {
   Building2,
+  HardHat,
+  CheckCircle2,
   ClipboardCheck,
   IndianRupee,
+  TrendingUp,
   Users,
   Landmark,
   ArrowUpRight,
   Lock,
-  TrendingUp,
+  X,
+  Check,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { formatINR } from "@/lib/format";
@@ -40,6 +44,18 @@ interface DashboardData {
     avgProgress: number;
     healthBreakdown: { name: string; value: number; pct: number; color: string }[];
   };
+  projects: any[];
+}
+
+interface KpiCard {
+  id: string;
+  label: string;
+  value: string;
+  href: string;
+  gradient: string;
+  shadow: string;
+  icon: React.ComponentType<{ className?: string }>;
+  details: string;
 }
 
 export default function MdDashboardPage() {
@@ -47,6 +63,10 @@ export default function MdDashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedCard, setSelectedCard] = useState<KpiCard | null>(null);
+  const [approvalsModalOpen, setApprovalsModalOpen] = useState(false);
+  const [pendingApprovalsList, setPendingApprovalsList] = useState<any[]>([]);
+  const [actingId, setActingId] = useState<string | null>(null);
 
   const loadDashboard = () => {
     setLoading(true);
@@ -79,6 +99,29 @@ export default function MdDashboardPage() {
         setError("Network error while loading dashboard.");
         setLoading(false);
       });
+  };
+
+  const openApprovalsPopup = async () => {
+    setApprovalsModalOpen(true);
+    const res = await fetch("/api/approvals?status=PENDING", { credentials: "include" });
+    if (res.ok) {
+      const d = await res.json();
+      setPendingApprovalsList(d.approvals || []);
+    }
+  };
+
+  const handleQuickApprove = async (id: string, action: "APPROVE" | "REJECT") => {
+    setActingId(id);
+    const res = await fetch(`/api/approvals/${id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    if (res.ok) {
+      await openApprovalsPopup();
+      loadDashboard();
+    }
+    setActingId(null);
   };
 
   useEffect(() => {
@@ -123,86 +166,125 @@ export default function MdDashboardPage() {
 
   const { user, mdSummary, unreadNotifications } = data;
 
-  const topCards = [
+  const topCards: KpiCard[] = [
     {
+      id: "total",
       label: "Total Projects",
       value: String(mdSummary.totalProjects),
       href: "/projects",
-      gradient: "from-[#0755AD] to-[#0284C7]",
+      gradient: "from-blue-600 via-blue-500 to-cyan-400",
+      shadow: "shadow-blue-500/30",
+      icon: Building2,
+      details: `Total ${mdSummary.totalProjects} active, completed & on-hold sites across Hyderabad.`,
     },
     {
+      id: "ongoing",
       label: "Ongoing",
       value: String(mdSummary.ongoingProjects),
       href: "/projects?status=ONGOING",
-      gradient: "from-[#0D9488] to-[#16A34A]",
+      gradient: "from-emerald-600 via-green-500 to-teal-400",
+      shadow: "shadow-emerald-500/30",
+      icon: HardHat,
+      details: `${mdSummary.ongoingProjects} sites currently under active construction with ${mdSummary.avgProgress}% average progress.`,
     },
     {
+      id: "completed",
       label: "Completed",
       value: String(mdSummary.completedProjects),
       href: "/projects?status=COMPLETED",
-      gradient: "from-[#7C3AED] to-[#6366F1]",
+      gradient: "from-indigo-600 via-purple-500 to-violet-400",
+      shadow: "shadow-purple-500/30",
+      icon: CheckCircle2,
+      details: `${mdSummary.completedProjects} project(s) 100% completed and handed over.`,
     },
     {
+      id: "approvals",
       label: "Approvals",
       value: String(mdSummary.pendingApprovals),
       href: "/approvals",
-      gradient: "from-[#FF8500] to-[#F59E0B]",
+      gradient: "from-amber-500 via-orange-500 to-yellow-400",
+      shadow: "shadow-orange-500/30",
+      icon: ClipboardCheck,
+      details: `${mdSummary.pendingApprovals} vendor bills, purchase orders & material indents awaiting MD approval.`,
     },
     {
+      id: "value",
       label: "Project Value",
       value: formatINR(mdSummary.totalProjectValue, true),
       href: "/finance",
-      gradient: "from-[#06B6D4] to-[#0891B2]",
+      gradient: "from-cyan-600 via-sky-500 to-blue-400",
+      shadow: "shadow-cyan-500/30",
+      icon: IndianRupee,
+      details: `Combined valuation of ${formatINR(mdSummary.totalProjectValue, true)} across all registered Rajavatar Constructions projects.`,
     },
     {
+      id: "spend",
       label: "This Month Spend",
       value: formatINR(mdSummary.monthSpend, true),
       href: "/finance?tab=Expense",
-      gradient: "from-[#EC4899] to-[#E11D48]",
+      gradient: "from-rose-600 via-pink-500 to-fuchsia-400",
+      shadow: "shadow-pink-500/30",
+      icon: TrendingUp,
+      details: `Total verified expenditure of ${formatINR(mdSummary.monthSpend, true)} including materials, labour, and subcontractors.`,
     },
   ];
 
   return (
     <AppShell user={user} title="MD Dashboard" unreadCount={unreadNotifications} isHomeDashboard>
-      {/* Hero Banner matching reference */}
+      {/* Hero Banner */}
       <div className="rounded-2xl bg-gradient-to-r from-[#08245B] via-[#0755AD] to-[#1E40AF] text-white p-4 sm:p-5 shadow-lg mb-4 relative overflow-hidden">
+        <div className="absolute -right-8 -top-8 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none" />
         <div className="relative z-10 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs sm:text-sm text-sky-200 font-medium">Good Evening,</p>
             <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight">{user.roleDef.name}</h2>
             <p className="text-xs text-sky-100 mt-0.5">{user.name} • Company-Wide Command</p>
           </div>
-          <Link
-            href="/approvals"
-            className="px-3 py-1.5 rounded-full bg-[#FF8500] hover:bg-amber-600 text-xs font-bold shadow flex items-center gap-1 shrink-0"
+          <button
+            type="button"
+            onClick={openApprovalsPopup}
+            className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] hover:from-[#FF8500] hover:to-[#EA580C] text-xs font-bold shadow-lg shadow-orange-500/30 flex items-center gap-1 shrink-0 active:scale-95 transition cursor-pointer"
           >
             <span>{mdSummary.pendingApprovals} Pending</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
-          </Link>
+          </button>
         </div>
       </div>
 
-      {/* 6 Colourful Summary Cards (3x2 on mobile, 6-col on xl) */}
+      {/* 6 Glossy Animated KPI Cards */}
       <div className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5 mb-4">
-        {topCards.map((card) => (
-          <Link
-            key={card.label}
-            href={card.href}
-            className={`rounded-2xl bg-gradient-to-br ${card.gradient} text-white p-3 sm:p-4 shadow-md hover:shadow-lg active:scale-[0.98] transition flex flex-col justify-between min-h-[88px]`}
-          >
-            <span className="text-xl sm:text-2xl font-extrabold leading-none truncate">
-              {card.value}
-            </span>
-            <span className="text-[11px] sm:text-xs font-semibold text-white/95 mt-2 leading-tight">
-              {card.label}
-            </span>
-          </Link>
-        ))}
+        {topCards.map((card) => {
+          const IconComponent = card.icon;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => (card.id === "approvals" ? openApprovalsPopup() : setSelectedCard(card))}
+              className={`relative overflow-hidden rounded-2xl p-3 sm:p-4 text-white text-left bg-gradient-to-br ${card.gradient} shadow-lg ${card.shadow} cursor-pointer transform transition-all duration-300 hover:scale-[1.03] active:scale-95 group flex flex-col justify-between min-h-[92px]`}
+            >
+              {/* Glossy Shine Overlay */}
+              <div className="absolute -top-10 -right-10 w-24 h-24 bg-white/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500 pointer-events-none" />
+
+              <div className="flex items-start justify-between gap-1 w-full relative z-10">
+                <span className="text-lg sm:text-xl font-extrabold tracking-tight drop-shadow-sm truncate">
+                  {card.value}
+                </span>
+                <div className="p-1.5 bg-white/20 backdrop-blur-md rounded-xl border border-white/30 shrink-0">
+                  <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                </div>
+              </div>
+
+              <span className="mt-2.5 text-[11px] sm:text-xs font-semibold text-white/95 truncate w-full relative z-10">
+                {card.label}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Secondary Financial & Workforce Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 mb-4">
-        <Link href="/finance?view=receivables" className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD] transition">
+        <Link href="/finance?view=receivables" className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD] hover:shadow-md transition">
           <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
             <span>Receivables</span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
@@ -212,7 +294,7 @@ export default function MdDashboardPage() {
           </div>
         </Link>
 
-        <Link href="/finance?view=payables" className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD] transition">
+        <Link href="/finance?view=payables" className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD] hover:shadow-md transition">
           <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
             <span>Vendor Payables</span>
             <IndianRupee className="w-4 h-4 text-rose-600" />
@@ -222,7 +304,7 @@ export default function MdDashboardPage() {
           </div>
         </Link>
 
-        <Link href="/finance" className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD] transition">
+        <Link href="/finance" className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD] hover:shadow-md transition">
           <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
             <span>Cash & Bank</span>
             <Landmark className="w-4 h-4 text-[#0755AD]" />
@@ -232,7 +314,7 @@ export default function MdDashboardPage() {
           </div>
         </Link>
 
-        <Link href="/employees" className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD] transition">
+        <Link href="/employees" className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD] hover:shadow-md transition">
           <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
             <span>Employees Active</span>
             <Users className="w-4 h-4 text-[#FF8500]" />
@@ -324,6 +406,110 @@ export default function MdDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* KPI Card Interactive Popup Modal */}
+      {selectedCard && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-3">
+                <div className={`p-2.5 rounded-xl text-white bg-gradient-to-br ${selectedCard.gradient}`}>
+                  <selectedCard.icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">{selectedCard.label}</h3>
+                  <p className="text-lg font-extrabold text-[#0755AD]">{selectedCard.value}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedCard(null)}
+                className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="mt-4 text-sm text-slate-600 leading-relaxed">{selectedCard.details}</p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                onClick={() => setSelectedCard(null)}
+                className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs cursor-pointer"
+              >
+                Close
+              </button>
+              <Link
+                href={selectedCard.href}
+                className="py-2.5 rounded-xl bg-[#0755AD] hover:bg-[#08245B] text-white font-semibold text-xs text-center shadow-md"
+              >
+                Open Full View →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pending Approvals Quick-Action Modal */}
+      {approvalsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl max-h-[82vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+              <div>
+                <h3 className="font-extrabold text-[#08245B] text-base">Pending MD Approvals</h3>
+                <p className="text-xs text-slate-500">Quick Approve or Reject requests</p>
+              </div>
+              <button
+                onClick={() => setApprovalsModalOpen(false)}
+                className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+              {pendingApprovalsList.map((a) => (
+                <div key={a.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-[#08245B] truncate">{a.title}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{a.subtitle}</div>
+                    </div>
+                    {a.amount > 0 && (
+                      <span className="text-xs font-extrabold text-[#0755AD] shrink-0">
+                        {formatINR(a.amount)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 mt-2.5">
+                    <button
+                      disabled={actingId === a.id}
+                      onClick={() => handleQuickApprove(a.id, "REJECT")}
+                      className="py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" /> Reject
+                    </button>
+                    <button
+                      disabled={actingId === a.id}
+                      onClick={() => handleQuickApprove(a.id, "APPROVE")}
+                      className="py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Approve
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {pendingApprovalsList.length === 0 && (
+                <div className="text-center py-6 text-xs text-slate-500">No pending approvals.</div>
+              )}
+            </div>
+
+            <Link
+              href="/approvals"
+              className="mt-4 w-full py-2.5 rounded-xl bg-[#0755AD] text-white font-bold text-xs text-center shadow"
+            >
+              Open Approval Centre →
+            </Link>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

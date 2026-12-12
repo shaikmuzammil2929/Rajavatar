@@ -1,53 +1,45 @@
 "use client";
 
 export function BrandLogo({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
-  return (
-    <div className={`inline-flex items-center gap-2.5 ${compact ? "scale-95" : ""}`}>
-      {/* Stylized Orange/Black R Building Icon */}
-      <svg
-        viewBox="0 0 64 64"
-        className={compact ? "w-9 h-9 shrink-0" : "w-12 h-12 shrink-0"}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <defs>
-          <linearGradient id="rGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#FFB000" />
-            <stop offset="100%" stopColor="#FF6B00" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M6 6H36C47 6 54 13 54 23C54 31 49 36 42 38L55 58H40L29 39H19V58H6V6Z"
-          fill="url(#rGrad)"
-        />
-        <circle cx="20" cy="18" r="5" fill="#FFF7ED" />
-        {/* Building silhouette inside R */}
-        <rect x="14" y="34" width="7" height="24" fill="#0F172A" />
-        <rect x="23" y="25" width="9" height="33" fill="#0F172A" />
-        <polygon points="27.5,14 23,25 32,25" fill="#0F172A" />
-        <rect x="34" y="31" width="7" height="27" fill="#0F172A" />
-        <rect x="25" y="29" width="2" height="22" fill="#FFFFFF" opacity="0.7" />
-        <rect x="29" y="29" width="2" height="22" fill="#FFFFFF" opacity="0.7" />
-      </svg>
+  if (light) {
+    return (
+      <div className={`inline-flex items-center gap-2.5 select-none ${compact ? "" : "py-0.5"}`}>
+        {/* Sharp Gold & White Architectural Building Icon */}
+        <svg
+          viewBox="0 0 40 40"
+          className={compact ? "w-8 h-8 shrink-0" : "w-10 h-10 shrink-0"}
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <rect x="2" y="2" width="36" height="36" rx="10" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" />
+          <path d="M12 31V16L19 10L26 16V31H12Z" fill="#FFFFFF" fillOpacity="0.95" />
+          <path d="M23 31V19L29 15V31H23Z" fill="#FFB000" />
+          <rect x="16" y="18" width="2.5" height="3" rx="0.5" fill="#08245B" />
+          <rect x="20" y="18" width="2.5" height="3" rx="0.5" fill="#08245B" />
+          <rect x="16" y="23" width="2.5" height="3" rx="0.5" fill="#08245B" />
+          <rect x="20" y="23" width="2.5" height="3" rx="0.5" fill="#08245B" />
+          <circle cx="11.5" cy="11.5" r="2.5" fill="#FF8500" />
+        </svg>
 
-      <div className="leading-tight">
-        <div
-          className={`font-extrabold tracking-wide ${
-            compact ? "text-sm" : "text-lg sm:text-xl"
-          } ${light ? "text-white" : "text-[#DC2626]"}`}
-        >
-          RAJAVATAR
-        </div>
-        <div
-          className={`font-bold tracking-wider ${
-            compact ? "text-[10px]" : "text-xs sm:text-sm"
-          } ${light ? "text-amber-300" : "text-[#0755AD]"} border-t ${
-            light ? "border-white/30" : "border-[#0755AD]/30"
-          } pt-0.5`}
-        >
-          CONSTRUCTIONS
+        <div className="leading-none">
+          <div className="font-extrabold tracking-wider text-sm sm:text-base text-white">
+            RAJAVATAR
+          </div>
+          <div className="font-bold tracking-[0.16em] text-[9px] sm:text-[10px] text-amber-300 mt-0.5">
+            CONSTRUCTIONS
+          </div>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="inline-flex items-center select-none">
+      <img
+        src="/images/rajavatar-logo.png"
+        alt="Rajavatar Constructions"
+        className={compact ? "h-9 w-auto object-contain" : "h-12 w-auto object-contain"}
+      />
     </div>
   );
 }

@@ -50,9 +50,18 @@ export default function ProjectDetailsPage() {
       {/* Top Project Card */}
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3 flex items-center gap-3.5">
         <img
-          src={project.imageUrl || "/images/project-1.svg"}
+          src={
+            ({
+              "Green Valley Villas": "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=400&q=80",
+              "ABC Tower Project": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&q=80",
+              "Rajavatar Heights": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=400&q=80",
+              "Dhanashree Enclave": "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=400&q=80",
+              "Sindhuja Towers": "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80",
+              "Amma Venture": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80",
+            } as Record<string, string>)[project.name] || "/images/project-1.svg"
+          }
           alt={project.name}
-          className="w-20 h-20 rounded-xl object-cover shrink-0"
+          className="w-20 h-20 rounded-xl object-cover shrink-0 shadow-sm"
         />
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-extrabold text-[#08245B] truncate">{project.name}</h2>

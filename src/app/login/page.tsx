@@ -132,6 +132,13 @@ export default function LoginPage() {
       {/* Main White Login Card Container */}
       <div className="flex-1 bg-gradient-to-b from-[#08245B] via-[#0755AD]/20 to-[#EAF6FF] px-3 sm:px-6 pb-8">
         <div className="max-w-md mx-auto bg-white rounded-3xl shadow-2xl border border-slate-100 p-5 sm:p-7 -mt-1 relative z-20">
+          <div className="flex justify-center mb-3">
+            <img
+              src="/images/rajavatar-logo.png"
+              alt="Rajavatar Constructions"
+              className="h-11 w-auto object-contain"
+            />
+          </div>
           <div className="text-center mb-5">
             <h1 className="text-2xl font-extrabold text-[#08245B]">Login to Your Account</h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
