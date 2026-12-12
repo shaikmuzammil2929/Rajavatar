@@ -38,6 +38,15 @@ test("Login page renders cleanly across mobile & desktop viewports with zero hor
   }
 });
 
+test("Fill Dev Test Credentials button logs in and opens related role page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Fill Dev Test Credentials" }).click();
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await page.waitForURL("**/dashboard/md");
+  await expect(page.getByText("Total Projects")).toBeVisible();
+});
+
 test("Role mismatch is rejected by backend RBAC", async ({ page }) => {
   await page.goto("/login");
   await page.getByTestId("role-selector-trigger").click();

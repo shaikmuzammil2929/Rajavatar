@@ -20,13 +20,19 @@ export async function POST(req: Request) {
     }
 
     const cleanId = identifier.trim();
+    const lowerId = cleanId.toLowerCase();
+    const upperId = cleanId.toUpperCase();
+
     const user = await prisma.user.findFirst({
       where: {
         OR: [
           { username: cleanId },
+          { username: lowerId },
           { email: cleanId },
+          { email: lowerId },
           { mobile: cleanId },
           { empCode: cleanId },
+          { empCode: upperId },
         ],
       },
     });
@@ -88,6 +94,10 @@ export async function POST(req: Request) {
     return res;
   } catch (err) {
     console.error("Login error:", err);
-    return NextResponse.json({ error: "Authentication failed." }, { status: 500 });
+    const detail = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json(
+      { error: `Authentication failed: ${detail}` },
+      { status: 500 }
+    );
   }
 }

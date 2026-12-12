@@ -18,7 +18,6 @@ import {
   X,
   AlertCircle,
 } from "lucide-react";
-import { BrandLogo, Business360Badge } from "@/components/BrandLogo";
 import { ROLES, RoleDefinition } from "@/lib/roles";
 
 const TEST_ACCOUNTS: Record<string, string> = {
@@ -109,23 +108,14 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#6CC0FA] via-[#B8E1FF] to-[#EAF6FF] relative overflow-x-hidden">
-      {/* Top Construction Header */}
-      <div className="relative pt-5 pb-8 px-4 flex flex-col items-center text-center overflow-hidden">
-        {/* Decorative Crane & Buildings Silhouette */}
-        <svg
-          className="absolute right-0 bottom-0 w-44 sm:w-64 h-32 opacity-30 pointer-events-none"
-          viewBox="0 0 240 140"
-          fill="none"
-        >
-          <rect x="130" y="45" width="75" height="95" fill="#08245B" />
-          <line x1="165" y1="5" x2="165" y2="140" stroke="#FF8500" strokeWidth="6" />
-          <line x1="90" y1="20" x2="225" y2="20" stroke="#FF8500" strokeWidth="5" />
-          <rect x="65" y="75" width="50" height="65" fill="#0755AD" />
-        </svg>
-
-        <div className="relative z-10 flex flex-col items-center">
-          <BrandLogo />
-          <Business360Badge />
+      {/* Top Construction Header using bright reference hero image */}
+      <div className="relative w-full bg-[#B8E1FF] overflow-hidden">
+        <div className="max-w-xl mx-auto">
+          <img
+            src="/images/hero-banner.png"
+            alt="Rajavatar Constructions Business 360"
+            className="w-full h-auto object-cover block"
+          />
         </div>
       </div>
 
