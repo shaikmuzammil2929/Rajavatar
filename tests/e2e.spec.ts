@@ -77,21 +77,28 @@ test("MD 1 full workflow: Dashboard, Projects, Project Details, Approvals, Finan
   }
 });
 
-test("All 16 roles login and land on their assigned role dashboard", async ({ page }) => {
+test("All 16 roles login via Fill Dev Test Credentials, persist session on refresh, and logout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const acc of ROLE_ACCOUNTS) {
     await page.goto("/login");
     await page.getByTestId("role-selector-trigger").click();
     await page.getByPlaceholder("Search Role...").fill(acc.role);
     await page.getByRole("button", { name: new RegExp(acc.role, "i") }).first().click();
-    await page.getByPlaceholder("Enter Username, Email or Mobile").fill(acc.username);
-    await page.getByPlaceholder("Enter Password").fill("Password@123");
+    await page.getByRole("button", { name: "Fill Dev Test Credentials" }).click();
+    await expect(page.getByPlaceholder("Enter Username, Email or Mobile")).toHaveValue(acc.username);
+    await expect(page.getByPlaceholder("Enter Password")).toHaveValue("Password@123");
     await page.getByRole("button", { name: "Login", exact: true }).click();
     await page.waitForURL(`**${acc.expectedUrl}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow, `Horizontal overflow for role ${acc.role}`).toBe(false);
 
-    // Logout before next role
+    // Reload and verify session persists
+    await page.reload();
+    await expect(page).toHaveURL(new RegExp(acc.expectedUrl));
+
+    // Logout and verify protected route redirects back to /login
     await page.evaluate(() => fetch("/api/auth/logout", { method: "POST" }));
+    await page.goto(acc.expectedUrl);
+    await page.waitForURL("**/login");
   }
 });

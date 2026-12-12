@@ -1,20 +1,16 @@
 import bcrypt from "bcryptjs";
-import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 import { getRoleDef, RoleDefinition } from "./roles";
+import {
+  SESSION_COOKIE_NAME,
+  SessionPayload,
+  signSession,
+  verifySessionToken,
+} from "./session";
 
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "rajavatar-business-360-enterprise-secret-key-2026-dev"
-);
-
-export const SESSION_COOKIE_NAME = "rb360_session";
-
-export interface SessionPayload {
-  userId: string;
-  roleCode: string;
-  empCode: string;
-}
+export { SESSION_COOKIE_NAME, signSession, verifySessionToken };
+export type { SessionPayload };
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 10);
@@ -22,30 +18,6 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
-}
-
-export async function signSession(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(SECRET);
-}
-
-export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
-  try {
-    const { payload } = await jwtVerify(token, SECRET);
-    if (typeof payload.userId === "string" && typeof payload.roleCode === "string") {
-      return {
-        userId: payload.userId,
-        roleCode: payload.roleCode,
-        empCode: String(payload.empCode || ""),
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 export interface AuthenticatedUser {

@@ -58,12 +58,14 @@ export default function LoginPage() {
   );
 
   const handleSelectRole = (role: RoleDefinition) => {
+    const changed = selectedRole?.code !== role.code;
     setSelectedRole(role);
     setRoleModalOpen(false);
     setError("");
-    // Pre-fill demo username only if field is empty to help testing
-    if (!identifier) {
-      setIdentifier(TEST_ACCOUNTS[role.code] || "");
+    setInfoNotice("");
+    if (changed) {
+      setIdentifier("");
+      setPassword("");
     }
   };
 
