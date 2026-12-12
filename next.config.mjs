@@ -5,6 +5,7 @@ const nextConfig = {
   },
   outputFileTracingIncludes: {
     "/**": ["./prisma/dev.db"],
+    "/api/**": ["./prisma/dev.db"],
   },
 };
 

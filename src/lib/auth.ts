@@ -45,12 +45,21 @@ export async function getSessionUser(): Promise<AuthenticatedUser | null> {
   const payload = await verifySessionToken(token);
   if (!payload) return null;
 
-  const user = await prisma.user.findUnique({
+  let user = await prisma.user.findUnique({
     where: { id: payload.userId },
     include: {
       projectMembers: { select: { projectId: true } },
     },
   });
+
+  if (!user && payload.empCode) {
+    user = await prisma.user.findUnique({
+      where: { empCode: payload.empCode },
+      include: {
+        projectMembers: { select: { projectId: true } },
+      },
+    });
+  }
 
   if (!user || user.status === "SUSPENDED" || user.status === "INACTIVE") {
     return null;

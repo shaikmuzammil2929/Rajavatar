@@ -46,15 +46,24 @@ export default function MdDashboardPage() {
   const router = useRouter();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetch("/api/dashboard")
-      .then((r) => {
+  const loadDashboard = () => {
+    setLoading(true);
+    setError("");
+    fetch("/api/dashboard", { credentials: "include" })
+      .then(async (r) => {
         if (r.status === 401) {
+          await fetch("/api/auth/logout", { method: "POST" });
           router.push("/login");
           return null;
         }
-        return r.json();
+        const d = await r.json();
+        if (!r.ok) {
+          setError(d.error || "Failed to load MD Dashboard.");
+          return null;
+        }
+        return d;
       })
       .then((d) => {
         if (d) {
@@ -66,13 +75,48 @@ export default function MdDashboardPage() {
         }
         setLoading(false);
       })
-      .catch(() => setLoading(false));
-  }, [router]);
+      .catch(() => {
+        setError("Network error while loading dashboard.");
+        setLoading(false);
+      });
+  };
 
-  if (loading || !data) {
+  useEffect(() => {
+    loadDashboard();
+  }, []);
+
+  if (loading) {
     return (
       <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center">
         <div className="animate-pulse text-[#08245B] font-bold">Loading MD Command Dashboard...</div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl p-6 shadow-md max-w-sm w-full text-center space-y-3">
+          <div className="text-rose-600 font-extrabold text-base">Unable to Load Dashboard</div>
+          <p className="text-xs text-slate-600">{error || "Session or server error."}</p>
+          <div className="flex gap-2 justify-center">
+            <button
+              onClick={loadDashboard}
+              className="px-4 py-2 rounded-full bg-[#0755AD] text-white text-xs font-bold cursor-pointer"
+            >
+              Retry
+            </button>
+            <button
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                router.push("/login");
+              }}
+              className="px-4 py-2 rounded-full bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+            >
+              Back to Login
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

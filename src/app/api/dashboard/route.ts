@@ -3,14 +3,15 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-  const projectWhere = user.roleDef.isMd
-    ? {}
-    : { id: { in: user.projectIds } };
+    const projectWhere = user.roleDef.isMd
+      ? {}
+      : { id: { in: user.projectIds } };
 
   const [
     projects,
@@ -129,5 +130,10 @@ export async function GET() {
     vendors,
     customers,
     recentTransactions: transactions.slice(0, 6),
-  });
+    });
+  } catch (err) {
+    console.error("Dashboard API error:", err);
+    const detail = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json({ error: `Dashboard error: ${detail}` }, { status: 500 });
+  }
 }
