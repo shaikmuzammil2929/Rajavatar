@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#sky2)"/>
+  <rect x="45" y="100" width="135" height="135" rx="6" fill="#0755AD"/>
+  <polygon points="38,105 112,55 188,105" fill="#FF8500"/>
+  <rect x="200" y="120" width="145" height="115" rx="6" fill="#08245B"/>
+  <polygon points="192,124 272,78 352,124" fill="#EA580C"/>
+  <rect x="70" y="130" width="32" height="32" rx="3" fill="#E0F2FE"/>
+  <rect x="120" y="130" width="32" height="32" rx="3" fill="#E0F2FE"/>
+  <rect x="225" y="145" width="35" height="35" rx="3" fill="#E0F2FE"/>
+  <rect x="280" y="145" width="35" height="35" rx="3" fill="#E0F2FE"/>
+  <rect x="0" y="232" width="400" height="28" fill="#15803D"/>
+</svg>

@@ -1,0 +1,534 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  code            String  @id
+  name            String
+  shortTitle      String
+  description     String
+  iconName        String
+  defaultRoute    String
+  isMd            Boolean @default(false)
+  permissionsJson String
+  users           User[]
+}
+
+model User {
+  id             String   @id @default(cuid())
+  empCode        String   @unique
+  name           String
+  username       String   @unique
+  email          String   @unique
+  mobile         String   @unique
+  passwordHash   String
+  roleCode       String
+  role           Role     @relation(fields: [roleCode], references: [code])
+  designation    String
+  department     String
+  status         String   @default("ACTIVE")
+  avatarUrl      String?
+  salaryMonthly  Float    @default(25000)
+  bankAccount    String?
+  reportingToId  String?
+  createdAt      DateTime @default(now())
+
+  projectMembers ProjectMember[]
+  assignedTasks  Task[]          @relation("TaskAssignee")
+  createdTasks   Task[]          @relation("TaskCreator")
+  siteUpdates    SiteUpdate[]
+  attendance     AttendanceRecord[]
+  leaveRequests  LeaveRequest[]
+  payroll        PayrollRecord[]
+  cashTransfers  EmployeeCashTransfer[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  location     String
+  status       String   @default("ONGOING")
+  health       String   @default("ON_TRACK")
+  progressPct  Int      @default(0)
+  totalValue   Float    @default(0)
+  spentAmount  Float    @default(0)
+  startDate    String
+  targetDate   String
+  imageUrl     String?
+  description  String?
+  createdAt    DateTime @default(now())
+
+  members          ProjectMember[]
+  units            ProjectUnit[]
+  tasks            Task[]
+  siteUpdates      SiteUpdate[]
+  indents          MaterialIndent[]
+  purchaseOrders   PurchaseOrder[]
+  deliveries       Delivery[]
+  receipts         MaterialReceipt[]
+  transactions     FinancialTransaction[]
+  workOrders       ContractorWorkOrder[]
+  documents        DocumentFile[]
+}
+
+model ProjectMember {
+  id            String  @id @default(cuid())
+  projectId     String
+  userId        String
+  roleInProject String
+  project       Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+}
+
+model ProjectUnit {
+  id           String  @id @default(cuid())
+  projectId    String
+  blockName    String
+  floorName    String
+  unitName     String
+  workCategory String
+  progressPct  Int     @default(0)
+  status       String  @default("IN_PROGRESS")
+  project      Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Task {
+  id           String    @id @default(cuid())
+  title        String
+  description  String?
+  projectId    String
+  blockInfo    String
+  assignedToId String
+  assignedById String
+  status       String    @default("PENDING")
+  priority     String    @default("MEDIUM")
+  progressPct  Int       @default(0)
+  startDate    String
+  dueDate      String
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedTo User    @relation("TaskAssignee", fields: [assignedToId], references: [id])
+  assignedBy User    @relation("TaskCreator", fields: [assignedById], references: [id])
+}
+
+model SiteUpdate {
+  id          String   @id @default(cuid())
+  projectId   String
+  userId      String
+  title       String
+  description String
+  category    String   @default("UPDATE")
+  blockInfo   String
+  photoUrl    String?
+  createdAt   DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+}
+
+model Vendor {
+  id                 String   @id @default(cuid())
+  code               String   @unique
+  name               String
+  categories         String
+  gstin              String?
+  phone              String
+  email              String?
+  address            String?
+  status             String   @default("ACTIVE")
+  openingBalance     Float    @default(0)
+  totalPurchases     Float    @default(0)
+  totalPayments      Float    @default(0)
+  outstandingBalance Float    @default(0)
+  createdAt          DateTime @default(now())
+
+  purchaseOrders PurchaseOrder[]
+  receipts       MaterialReceipt[]
+}
+
+model MaterialItem {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  unit         String
+  category     String
+  stockQty     Float    @default(0)
+  reorderLevel Float    @default(10)
+  unitRate     Float    @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model MaterialIndent {
+  id              String   @id @default(cuid())
+  refNo           String   @unique
+  projectId       String
+  requestedById   String
+  materialName    String
+  quantity        Float
+  unit            String
+  estimatedAmount Float
+  requiredDate    String
+  status          String   @default("PENDING_MD")
+  remarks         String?
+  createdAt       DateTime @default(now())
+
+  project        Project         @relation(fields: [projectId], references: [id])
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id               String   @id @default(cuid())
+  poNo             String   @unique
+  indentId         String?
+  projectId        String
+  vendorId         String
+  createdById      String
+  totalAmount      Float
+  orderDate        String
+  expectedDelivery String
+  status           String   @default("PENDING_APPROVAL")
+  itemsJson        String
+  createdAt        DateTime @default(now())
+
+  indent     MaterialIndent?   @relation(fields: [indentId], references: [id])
+  project    Project           @relation(fields: [projectId], references: [id])
+  vendor     Vendor            @relation(fields: [vendorId], references: [id])
+  deliveries Delivery[]
+  receipts   MaterialReceipt[]
+}
+
+model Delivery {
+  id                  String    @id @default(cuid())
+  delNo               String    @unique
+  poId                String
+  projectId           String
+  driverOrExecId      String
+  materialSummary     String
+  pickupFrom          String
+  deliverTo           String
+  vehicleNo           String
+  expectedTime        String
+  distanceKm          Float     @default(12.4)
+  etaMins             Int       @default(28)
+  status              String    @default("PENDING")
+  receiverName        String?
+  receiverDesignation String?
+  signatureData       String?
+  podPhotosJson       String?
+  deliveredAt         DateTime?
+  createdAt           DateTime  @default(now())
+
+  po       PurchaseOrder     @relation(fields: [poId], references: [id])
+  project  Project           @relation(fields: [projectId], references: [id])
+  receipts MaterialReceipt[]
+}
+
+model MaterialReceipt {
+  id           String    @id @default(cuid())
+  grnNo        String    @unique
+  poId         String
+  deliveryId   String?
+  projectId    String
+  vendorId     String
+  materialName String
+  orderedQty   Float
+  receivedQty  Float
+  unit         String
+  status       String    @default("PENDING_VERIFICATION")
+  verifiedById String?
+  remarks      String?
+  verifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  po       PurchaseOrder @relation(fields: [poId], references: [id])
+  delivery Delivery?     @relation(fields: [deliveryId], references: [id])
+  project  Project       @relation(fields: [projectId], references: [id])
+  vendor   Vendor        @relation(fields: [vendorId], references: [id])
+}
+
+model ApprovalRequest {
+  id             String   @id @default(cuid())
+  refNo          String   @unique
+  type           String
+  title          String
+  subtitle       String
+  projectId      String?
+  projectName    String?
+  amount         Float    @default(0)
+  requestedById  String
+  policy         String   @default("SINGLE_MD")
+  md1Status      String   @default("PENDING")
+  md2Status      String   @default("PENDING")
+  status         String   @default("PENDING")
+  targetEntityId String?
+  remarks        String?
+  historyJson    String   @default("[]")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model FinancialAccount {
+  id            String @id @default(cuid())
+  code          String @unique
+  name          String
+  type          String
+  subType       String
+  balance       Float  @default(0)
+  accountNumber String?
+}
+
+model FinancialTransaction {
+  id              String   @id @default(cuid())
+  refNo           String   @unique
+  date            String
+  type            String
+  category        String
+  partyType       String
+  partyId         String?
+  partyName       String
+  projectId       String?
+  paymentMethod   String   @default("BANK")
+  bankAccountName String?
+  amount          Float
+  status          String   @default("POSTED")
+  isPaid          Boolean  @default(false)
+  remarks         String?
+  createdById     String
+  approvedById    String?
+  reversedFromId  String?
+  createdAt       DateTime @default(now())
+
+  project Project? @relation(fields: [projectId], references: [id])
+}
+
+model Customer {
+  id                String @id @default(cuid())
+  code              String @unique
+  name              String
+  phone             String
+  email             String?
+  projectName       String
+  totalBilled       Float  @default(0)
+  totalReceived     Float  @default(0)
+  receivableBalance Float  @default(0)
+}
+
+model EmployeeCashTransfer {
+  id             String    @id @default(cuid())
+  refNo          String    @unique
+  employeeId     String
+  projectId      String?
+  amount         Float
+  purpose        String
+  status         String    @default("PENDING_MD")
+  acknowledgedAt DateTime?
+  settledAmount  Float     @default(0)
+  createdAt      DateTime  @default(now())
+
+  employee User @relation(fields: [employeeId], references: [id])
+}
+
+model AttendanceRecord {
+  id       String  @id @default(cuid())
+  userId   String
+  date     String
+  status   String  @default("PRESENT")
+  checkIn  String?
+  checkOut String?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, date])
+}
+
+model LeaveRequest {
+  id           String   @id @default(cuid())
+  userId       String
+  leaveType    String
+  fromDate     String
+  toDate       String
+  days         Int      @default(1)
+  reason       String
+  status       String   @default("PENDING")
+  approvedById String?
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model PayrollRecord {
+  id         String    @id @default(cuid())
+  userId     String
+  month      String
+  year       Int
+  basicPay   Float
+  allowances Float     @default(0)
+  deductions Float     @default(0)
+  netPay     Float
+  status     String    @default("PENDING")
+  paidAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Lead {
+  id             String   @id @default(cuid())
+  companyOrName  String
+  contactPerson  String
+  phone          String
+  email          String?
+  requirement    String
+  source         String   @default("WEBSITE")
+  temperature    String   @default("WARM")
+  status         String   @default("NEW")
+  estimatedValue Float    @default(0)
+  assignedToId   String?
+  createdAt      DateTime @default(now())
+}
+
+model Quotation {
+  id         String   @id @default(cuid())
+  qtnNo      String   @unique
+  clientName String
+  amount     Float
+  status     String   @default("SENT")
+  validUntil String
+  createdAt  DateTime @default(now())
+}
+
+model SiteVisit {
+  id           String @id @default(cuid())
+  clientName   String
+  location     String
+  scheduledAt  String
+  status       String @default("UPCOMING")
+  notes        String?
+  assignedToId String?
+}
+
+model Campaign {
+  id          String @id @default(cuid())
+  name        String
+  channels    String
+  startDate   String
+  endDate     String
+  budget      Float
+  leadsCount  Int    @default(0)
+  conversions Int    @default(0)
+  status      String @default("RUNNING")
+}
+
+model TripRecord {
+  id         String @id @default(cuid())
+  tripNo     String @unique
+  driverId   String
+  vehicleNo  String
+  routeTitle String
+  startLoc   String
+  destLoc    String
+  date       String
+  timeSlot   String
+  distanceKm Float  @default(18.4)
+  fuelLitres Float  @default(2.1)
+  status     String @default("UPCOMING")
+}
+
+model FuelEntry {
+  id           String   @id @default(cuid())
+  driverId     String
+  vehicleNo    String
+  date         String
+  fuelType     String   @default("Diesel")
+  litres       Float
+  amount       Float
+  station      String
+  odometerKm   Int      @default(58420)
+  billPhotoUrl String?
+  createdAt    DateTime @default(now())
+}
+
+model ContractorWorkOrder {
+  id           String   @id @default(cuid())
+  woNo         String   @unique
+  contractorId String
+  projectId    String
+  title        String
+  billValue    Float
+  paidAmount   Float    @default(0)
+  status       String   @default("ASSIGNED")
+  progressPct  Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id])
+}
+
+model VisitorLog {
+  id          String @id @default(cuid())
+  name        String
+  company     String
+  purpose     String
+  hostName    String
+  checkInTime String
+  status      String @default("CHECKED_IN")
+  date        String
+}
+
+model OfficeRequest {
+  id            String @id @default(cuid())
+  reqNo         String @unique
+  itemTitle     String
+  requestedById String
+  status        String @default("PENDING")
+  date          String
+}
+
+model DocumentFile {
+  id               String   @id @default(cuid())
+  refNo            String   @unique
+  title            String
+  fileType         String   @default("PDF")
+  category         String   @default("INCOMING")
+  projectId        String?
+  isConfidentialMd Boolean  @default(false)
+  uploadedById     String
+  fileUrl          String?
+  createdAt        DateTime @default(now())
+
+  project Project? @relation(fields: [projectId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String?
+  details   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}

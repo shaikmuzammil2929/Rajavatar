@@ -1,0 +1,231 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import {
+  MapPin,
+  FileText,
+  ShoppingCart,
+  Camera,
+  FileBarChart,
+  Layers,
+} from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { formatINR, getStatusBadgeClass, humanizeStatus } from "@/lib/format";
+import type { AuthenticatedUser } from "@/lib/auth";
+
+export default function ProjectDetailsPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [project, setProject] = useState<any>(null);
+  const [tab, setTab] = useState("Overview");
+
+  useEffect(() => {
+    Promise.all([fetch("/api/auth/me"), fetch(`/api/projects/${id}`)]).then(
+      async ([meRes, prjRes]) => {
+        if (meRes.status === 401) {
+          router.push("/login");
+          return;
+        }
+        const me = await meRes.json();
+        const prj = await prjRes.json();
+        setUser(me.user);
+        setProject(prj.project);
+      }
+    );
+  }, [id, router]);
+
+  if (!user || !project) {
+    return (
+      <div className="min-h-screen bg-[#EAF6FF] flex items-center justify-center text-[#08245B] font-bold">
+        Loading Project Details...
+      </div>
+    );
+  }
+
+  return (
+    <AppShell user={user} title="Project Details" backHref="/projects">
+      {/* Top Project Card */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-3 flex items-center gap-3.5">
+        <img
+          src={project.imageUrl || "/images/project-1.svg"}
+          alt={project.name}
+          className="w-20 h-20 rounded-xl object-cover shrink-0"
+        />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-extrabold text-[#08245B] truncate">{project.name}</h2>
+          <div className="flex items-center gap-1 text-xs text-slate-600 mt-0.5">
+            <MapPin className="w-3.5 h-3.5 text-[#0755AD]" />
+            <span>{project.location}</span>
+          </div>
+          <span
+            className={`inline-block mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+              project.status
+            )}`}
+          >
+            {humanizeStatus(project.status)}
+          </span>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3">
+        {["Overview", "Progress", "Cost", "Team", "Docs"].map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${
+              tab === t
+                ? "bg-[#0755AD] text-white"
+                : "bg-white text-slate-700 border border-slate-200"
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {tab === "Overview" && (
+        <div className="space-y-3">
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <div className="grid grid-cols-2 gap-4 pb-3 border-b border-slate-100">
+              <div>
+                <div className="text-xs text-slate-500">Project Value</div>
+                <div className="text-lg font-extrabold text-[#08245B]">
+                  {formatINR(project.totalValue, true)}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500">Spent</div>
+                <div className="text-lg font-extrabold text-[#0755AD]">
+                  {formatINR(project.spentAmount, true)}
+                </div>
+              </div>
+            </div>
+
+            <div className="py-3 border-b border-slate-100">
+              <div className="flex items-center justify-between text-xs font-bold text-[#08245B] mb-1.5">
+                <span>Progress</span>
+                <span>{project.progressPct}%</span>
+              </div>
+              <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-600"
+                  style={{ width: `${project.progressPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 pt-3 text-xs">
+              <div>
+                <div className="text-slate-500">Start Date</div>
+                <div className="font-bold text-[#08245B] mt-0.5">{project.startDate}</div>
+              </div>
+              <div>
+                <div className="text-slate-500">Target Date</div>
+                <div className="font-bold text-[#08245B] mt-0.5">{project.targetDate}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 Clickable Shortcuts */}
+          <div className="grid grid-cols-4 gap-2.5">
+            {[
+              { label: "Indents", href: `/procurement/indents?projectId=${project.id}`, icon: FileText, color: "text-amber-600 bg-amber-50" },
+              { label: "POs", href: `/procurement/purchase-orders?projectId=${project.id}`, icon: ShoppingCart, color: "text-sky-600 bg-sky-50" },
+              { label: "Site Updates", href: `/site-updates?projectId=${project.id}`, icon: Camera, color: "text-purple-600 bg-purple-50" },
+              { label: "Reports", href: `/reports?projectId=${project.id}`, icon: FileBarChart, color: "text-emerald-600 bg-emerald-50" },
+            ].map((s) => {
+              const Icon = s.icon;
+              return (
+                <Link
+                  key={s.label}
+                  href={s.href}
+                  className="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center text-center hover:border-[#0755AD] transition"
+                >
+                  <div className={`w-9 h-9 rounded-xl ${s.color} flex items-center justify-center mb-1.5`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-[11px] font-bold text-[#08245B]">{s.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {tab === "Progress" && (
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div className="flex items-center gap-2 font-extrabold text-[#08245B] text-sm">
+            <Layers className="w-4 h-4 text-[#0755AD]" />
+            <span>Building / Block / Floor / Work Categories</span>
+          </div>
+          {(project.units || []).map((u: any) => (
+            <div key={u.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="flex items-center justify-between text-xs font-bold text-[#08245B]">
+                <span>{u.blockName} • {u.floorName} • {u.unitName}</span>
+                <span>{u.progressPct}%</span>
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5 mb-1.5">{u.workCategory}</div>
+              <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
+                <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${u.progressPct}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "Cost" && (
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <h3 className="font-extrabold text-[#08245B] text-sm">Project Cost Summary</h3>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="p-3 rounded-xl bg-emerald-50">
+              <div className="text-[11px] text-slate-600">Budget</div>
+              <div className="font-extrabold text-emerald-700 text-sm">{formatINR(project.totalValue, true)}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-sky-50">
+              <div className="text-[11px] text-slate-600">Spent</div>
+              <div className="font-extrabold text-[#0755AD] text-sm">{formatINR(project.spentAmount, true)}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-50">
+              <div className="text-[11px] text-slate-600">Balance</div>
+              <div className="font-extrabold text-amber-700 text-sm">{formatINR(project.totalValue - project.spentAmount, true)}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "Team" && (
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          {(project.members || []).slice(0, 10).map((m: any) => (
+            <div key={m.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+              <div>
+                <div className="text-sm font-bold text-[#08245B]">{m.user.name}</div>
+                <div className="text-xs text-slate-500">{m.user.empCode} • {m.user.designation}</div>
+              </div>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-[#0755AD]">
+                {m.roleInProject}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "Docs" && (
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+          {(project.documents || []).map((d: any) => (
+            <div key={d.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
+              <div>
+                <div className="text-sm font-bold text-[#08245B]">{d.title}</div>
+                <div className="text-xs text-slate-500">REF: {d.refNo}</div>
+              </div>
+              <span className="text-xs font-bold text-[#0755AD]">{d.fileType}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </AppShell>
+  );
+}
