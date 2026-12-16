@@ -8,70 +8,23 @@ import {
   Building2,
   ClipboardCheck,
   FileBarChart,
-  LayoutGrid,
-  CheckSquare,
   Landmark,
-  Receipt,
-  Camera,
-  PackageCheck,
-  User,
-  FileText,
+  CheckSquare,
   ShoppingCart,
   Users,
   Truck,
-  Package,
-  History,
-  CalendarCheck,
-  IndianRupee,
-  MapPin,
-  FileSpreadsheet,
-  Megaphone,
-  UserCheck,
-  ClipboardList,
-  Car,
-  Fuel,
-  Umbrella,
   Bell,
   ArrowLeft,
   Menu,
   X,
   LogOut,
-  Shield,
   FolderOpen,
   Settings,
+  Wallet,
+  FileSpreadsheet,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import type { AuthenticatedUser } from "@/lib/auth";
-
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Home,
-  Building2,
-  ClipboardCheck,
-  FileBarChart,
-  LayoutGrid,
-  CheckSquare,
-  Landmark,
-  Receipt,
-  Camera,
-  PackageCheck,
-  User,
-  FileText,
-  ShoppingCart,
-  Users,
-  Truck,
-  Package,
-  History,
-  CalendarCheck,
-  IndianRupee,
-  MapPin,
-  FileSpreadsheet,
-  Megaphone,
-  UserCheck,
-  ClipboardList,
-  Car,
-  Fuel,
-  Umbrella,
-};
 
 interface AppShellProps {
   user: AuthenticatedUser;
@@ -102,14 +55,20 @@ export function AppShell({
     router.refresh();
   };
 
-  const navItems = user.roleDef.bottomNav;
+  // Exactly 4 bottom navigation buttons: Home, Tasks, Approvals, Expenses
+  const fourBottomNav = [
+    { label: "Home", href: user.roleDef.defaultRoute, icon: Home },
+    { label: "Tasks", href: "/tasks", icon: CheckSquare },
+    { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
+    { label: "Expenses", href: "/finance", icon: Wallet },
+  ];
 
   const desktopLinks = [
-    { label: "Dashboard", href: user.roleDef.defaultRoute, icon: Home, show: true },
-    { label: "Projects", href: "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
-    { label: "Approvals", href: "/approvals", icon: ClipboardCheck, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("approvals") },
+    { label: "Home Dashboard", href: user.roleDef.defaultRoute, icon: Home, show: true },
     { label: "Tasks", href: "/tasks", icon: CheckSquare, show: true },
-    { label: "Finance & Accounts", href: "/finance", icon: Landmark, show: user.roleDef.isMd || user.roleDef.permissions.canManageFinance },
+    { label: "Approvals", href: "/approvals", icon: ClipboardCheck, show: true },
+    { label: "Expenses & Finance", href: "/finance", icon: Wallet, show: true },
+    { label: "Projects", href: "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
     { label: "Procurement", href: "/procurement", icon: ShoppingCart, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
     { label: "Deliveries", href: "/deliveries", icon: Truck, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("deliveries") },
     { label: "Employees & HR", href: "/employees", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.canManageHr },
@@ -118,6 +77,13 @@ export function AppShell({
     { label: "Documents", href: "/documents", icon: FolderOpen, show: true },
     { label: "More / Settings", href: "/more", icon: Settings, show: true },
   ].filter((l) => l.show);
+
+  const initials = user.name
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
     <div className="min-h-screen flex bg-[#EAF6FF] overflow-x-hidden">
@@ -213,7 +179,7 @@ export function AppShell({
         </div>
       )}
 
-      {/* Main Content Area */}
+      {/* Main Content Area (no fake phone frame, no battery/wifi/time bar) */}
       <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full max-w-full">
         {/* Top Header */}
         <header className="sticky top-0 z-30 bg-gradient-to-r from-[#08245B] to-[#0755AD] text-white shadow-md">
@@ -223,7 +189,7 @@ export function AppShell({
                 <button
                   onClick={() => setSidebarOpen(true)}
                   aria-label="Open menu"
-                  className="lg:hidden p-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition"
+                  className="lg:hidden p-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition cursor-pointer"
                 >
                   <Menu className="w-5 h-5" />
                 </button>
@@ -267,11 +233,7 @@ export function AppShell({
                 className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full bg-white/10 hover:bg-white/20 transition"
               >
                 <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#FF8500] to-amber-600 flex items-center justify-center text-xs font-bold text-white shadow">
-                  {user.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .slice(0, 2)
-                    .join("")}
+                  {initials}
                 </div>
                 <span className="hidden sm:inline text-xs font-semibold max-w-[120px] truncate">
                   {user.name}
@@ -286,28 +248,31 @@ export function AppShell({
           {children}
         </main>
 
-        {/* Mobile Sticky Bottom Navigation */}
+        {/* Mobile Sticky Bottom Navigation — Exactly 4 Buttons: Home, Tasks, Approvals, Expenses */}
         <nav
           aria-label="Mobile Bottom Navigation"
           className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(8,36,91,0.08)] safe-bottom"
         >
-          <div className="grid grid-cols-5 h-16">
-            {navItems.map((item) => {
-              const Icon = ICON_MAP[item.icon] || Shield;
-              const baseHref = item.href.split("?")[0];
+          <div className="grid grid-cols-4 h-16">
+            {fourBottomNav.map((item) => {
+              const Icon = item.icon;
               const active =
-                pathname === baseHref ||
-                (baseHref !== "/" && !baseHref.startsWith("/dashboard") && pathname.startsWith(baseHref + "/"));
+                pathname === item.href ||
+                (item.href === user.roleDef.defaultRoute && pathname.startsWith("/dashboard")) ||
+                (item.href !== "/" && !item.href.startsWith("/dashboard") && pathname.startsWith(item.href + "/"));
               return (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-                    active ? "text-[#FF8500]" : "text-slate-600 hover:text-[#0755AD]"
+                  className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors relative ${
+                    active ? "text-[#0755AD]" : "text-slate-600 hover:text-[#0755AD]"
                   }`}
                 >
                   <Icon className={`w-5 h-5 ${active ? "text-[#FF8500]" : "text-[#0755AD]"}`} />
-                  <span className="truncate max-w-[68px]">{item.label}</span>
+                  <span>{item.label}</span>
+                  {active && (
+                    <span className="absolute bottom-1 w-8 h-0.5 rounded-full bg-[#FF8500]" />
+                  )}
                 </Link>
               );
             })}

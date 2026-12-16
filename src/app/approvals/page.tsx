@@ -4,17 +4,20 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  FileText,
-  ShoppingCart,
-  Store,
-  CalendarOff,
-  IndianRupee,
+  Search,
+  SlidersHorizontal,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Building2,
+  Calendar,
+  ChevronRight,
+  Plus,
   Check,
   X,
-  ChevronRight,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { formatINR, getStatusBadgeClass, humanizeStatus } from "@/lib/format";
+import { formatINR, humanizeStatus } from "@/lib/format";
 import { safeFetchJson } from "@/lib/clientFetch";
 import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
@@ -38,19 +41,30 @@ export default function ApprovalsPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
-  const [tab, setTab] = useState("PENDING");
+  const [projects, setProjects] = useState<any[]>([]);
+  const [tab, setTab] = useState("ALL");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actingId, setActingId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
 
+  // Create Indent Modal
+  const [indentOpen, setIndentOpen] = useState(false);
+  const [projectId, setProjectId] = useState("");
+  const [materialName, setMaterialName] = useState("");
+  const [quantity, setQuantity] = useState("100");
+  const [unit, setUnit] = useState("Bags");
+  const [estimatedAmount, setEstimatedAmount] = useState("38000");
+
   const loadData = async () => {
     setLoading(true);
     setError("");
     const goLogin = () => router.push("/login");
-    const [meRes, appRes] = await Promise.all([
+    const [meRes, appRes, prjRes] = await Promise.all([
       safeFetchJson<{ user: AuthenticatedUser }>("/api/auth/me", goLogin),
       safeFetchJson<{ approvals: ApprovalItem[] }>("/api/approvals?status=ALL", goLogin),
+      safeFetchJson<{ projects: any[] }>("/api/projects", goLogin),
     ]);
     if (meRes.error || appRes.error) {
       setError(meRes.error || appRes.error || "Failed to load approvals.");
@@ -59,6 +73,10 @@ export default function ApprovalsPage() {
     }
     if (meRes.data) setUser(meRes.data.user);
     if (appRes.data) setApprovals(appRes.data.approvals || []);
+    if (prjRes.data?.projects) {
+      setProjects(prjRes.data.projects);
+      if (!projectId && prjRes.data.projects[0]) setProjectId(prjRes.data.projects[0].id);
+    }
     setLoading(false);
   };
 
@@ -71,13 +89,14 @@ export default function ApprovalsPage() {
     const res = await fetch(`/api/approvals/${id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ action }),
     });
     const d = await res.json();
     if (res.ok) {
       setToast(
         d.approval.status === "PENDING"
-          ? `Approved by ${user?.roleDef.name}. Awaits second MD signature (Dual-MD Policy).`
+          ? `Approved by ${user?.roleDef.name}. Awaits second MD signature.`
           : `${d.approval.refNo} marked as ${humanizeStatus(d.approval.status)}.`
       );
       await loadData();
@@ -87,7 +106,30 @@ export default function ApprovalsPage() {
     setActingId(null);
   };
 
-  if (loading) return <PageLoading text="Loading Approval Centre..." />;
+  const handleCreateIndent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/procurement", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        action: "CREATE_INDENT",
+        projectId,
+        materialName,
+        quantity: Number(quantity),
+        unit,
+        estimatedAmount: Number(estimatedAmount),
+      }),
+    });
+    if (res.ok) {
+      setIndentOpen(false);
+      setMaterialName("");
+      setToast("Material Indent created and sent for MD Approval!");
+      await loadData();
+    }
+  };
+
+  if (loading) return <PageLoading text="Loading Approvals..." />;
   if (error || !user) {
     return (
       <PageError
@@ -98,16 +140,16 @@ export default function ApprovalsPage() {
     );
   }
 
-  const filtered = approvals.filter((a) => a.status === tab);
-  const pendingCount = approvals.filter((a) => a.status === "PENDING").length;
-
-  const getIcon = (type: string) => {
-    if (type === "MATERIAL_INDENT") return { Icon: FileText, bg: "bg-amber-50 text-amber-600" };
-    if (type === "PURCHASE_ORDER") return { Icon: ShoppingCart, bg: "bg-sky-50 text-[#0755AD]" };
-    if (type === "VENDOR_APPROVAL") return { Icon: Store, bg: "bg-emerald-50 text-emerald-600" };
-    if (type === "LEAVE_REQUEST") return { Icon: CalendarOff, bg: "bg-purple-50 text-purple-600" };
-    return { Icon: IndianRupee, bg: "bg-rose-50 text-rose-600" };
-  };
+  const filtered = approvals.filter((a) => {
+    const matchTab = tab === "ALL" || a.status === tab;
+    const matchSearch =
+      !search.trim() ||
+      a.refNo.toLowerCase().includes(search.toLowerCase()) ||
+      a.title.toLowerCase().includes(search.toLowerCase()) ||
+      a.subtitle.toLowerCase().includes(search.toLowerCase()) ||
+      (a.projectName || "").toLowerCase().includes(search.toLowerCase());
+    return matchTab && matchSearch;
+  });
 
   const canAct = user.roleDef.isMd || user.roleDef.permissions.canApprove;
 
@@ -122,56 +164,112 @@ export default function ApprovalsPage() {
         </div>
       )}
 
-      {/* Tabs matching reference */}
-      <div className="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl shadow-xs border border-slate-100 mb-4">
-        {[
-          { key: "PENDING", label: `Pending (${pendingCount})` },
-          { key: "APPROVED", label: "Approved" },
-          { key: "REJECTED", label: "Rejected" },
-        ].map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-              tab === t.key ? "bg-[#0755AD] text-white shadow" : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Search Bar matching image copy 23.png */}
+      <div className="flex items-center gap-2 mb-3">
+        <div className="flex-1 flex items-center gap-2 bg-white rounded-xl border border-slate-200 px-3 py-2.5 shadow-xs">
+          <Search className="w-4 h-4 text-slate-400 shrink-0" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search Indent (ID, Material, Project)..."
+            className="w-full text-xs sm:text-sm focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setTab("ALL")}
+          className="p-2.5 rounded-xl bg-white border border-slate-200 text-[#08245B] shadow-xs cursor-pointer"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+        </button>
       </div>
 
-      {/* Approval Cards */}
-      <div className="space-y-3">
+      {/* Filter Pills: All, Approved, Rejected, Under Review */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-3">
+        <button
+          onClick={() => setTab("ALL")}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${
+            tab === "ALL" ? "bg-[#0755AD] text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200"
+          }`}
+        >
+          All
+        </button>
+        <button
+          onClick={() => setTab("APPROVED")}
+          className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+            tab === "APPROVED" ? "bg-emerald-600 text-white" : "bg-white text-slate-700 border border-slate-200"
+          }`}
+        >
+          <CheckCircle2 className={`w-3.5 h-3.5 ${tab === "APPROVED" ? "text-white" : "text-emerald-600"}`} /> Approved
+        </button>
+        <button
+          onClick={() => setTab("REJECTED")}
+          className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+            tab === "REJECTED" ? "bg-rose-600 text-white" : "bg-white text-slate-700 border border-slate-200"
+          }`}
+        >
+          <XCircle className={`w-3.5 h-3.5 ${tab === "REJECTED" ? "text-white" : "text-rose-600"}`} /> Rejected
+        </button>
+        <button
+          onClick={() => setTab("PENDING")}
+          className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+            tab === "PENDING" ? "bg-amber-500 text-white" : "bg-white text-slate-700 border border-slate-200"
+          }`}
+        >
+          <Clock className={`w-3.5 h-3.5 ${tab === "PENDING" ? "text-white" : "text-amber-500"}`} /> Under Review
+        </button>
+      </div>
+
+      {/* Approval / Indent Cards matching image copy 23.png */}
+      <div className="space-y-3 pb-16">
         {filtered.map((a) => {
-          const { Icon, bg } = getIcon(a.type);
+          const borderAccent =
+            a.status === "APPROVED"
+              ? "border-l-emerald-500"
+              : a.status === "REJECTED"
+              ? "border-l-rose-500"
+              : "border-l-amber-400";
+
+          const statusPill =
+            a.status === "APPROVED"
+              ? { label: "Approved", cls: "bg-emerald-50 text-emerald-700 border-emerald-200", Icon: CheckCircle2 }
+              : a.status === "REJECTED"
+              ? { label: "Rejected", cls: "bg-rose-50 text-rose-700 border-rose-200", Icon: XCircle }
+              : { label: "Under Review", cls: "bg-amber-50 text-amber-700 border-amber-200", Icon: Clock };
+
+          const StatusIcon = statusPill.Icon;
+
           return (
             <div
               key={a.id}
-              className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 hover:border-[#0755AD]/50 transition"
+              className={`bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 border-l-4 ${borderAccent}`}
             >
-              <Link href={`/approvals/${a.id}`} className="flex items-start gap-3">
-                <div className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center shrink-0`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-extrabold text-[#08245B] text-sm truncate">{a.title}</h3>
-                    <span className="text-sm font-extrabold text-[#08245B] shrink-0">
-                      {a.amount > 0 ? formatINR(a.amount) : ""}
+              <Link href={`/approvals/${a.id}`} className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-md bg-sky-50 text-[#0755AD] text-[11px] font-extrabold">
+                      {a.refNo}
+                    </span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border flex items-center gap-1 ${statusPill.cls}`}>
+                      <StatusIcon className="w-3 h-3" />
+                      {statusPill.label}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 truncate mt-0.5">{a.subtitle}</p>
-                  <div className="flex items-center gap-2 mt-1.5">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(a.status)}`}>
-                      {humanizeStatus(a.status)}
-                    </span>
-                    <span className="text-[10px] font-semibold text-slate-500">
-                      Policy: {a.policy === "DUAL_MD" ? "Dual MD" : "Single MD"}
-                    </span>
+
+                  <h3 className="font-extrabold text-[#08245B] text-sm truncate pt-0.5">
+                    {a.title} {a.amount > 0 ? `• ${formatINR(a.amount)}` : ""}
+                  </h3>
+
+                  <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                    <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">Project: {a.projectName || a.subtitle}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>Requested: {new Date(a.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
               </Link>
 
               {canAct && a.status === "PENDING" && (
@@ -200,10 +298,46 @@ export default function ApprovalsPage() {
 
         {filtered.length === 0 && (
           <div className="bg-white rounded-2xl p-8 text-center text-slate-500 text-sm">
-            No {humanizeStatus(tab).toLowerCase()} approvals found.
+            No approvals match your current filter.
           </div>
         )}
       </div>
+
+      {/* Floating + Create Indent Button matching image copy 23.png */}
+      <button
+        type="button"
+        onClick={() => setIndentOpen(true)}
+        className="fixed bottom-20 right-4 lg:bottom-8 lg:right-8 z-30 px-4 py-3 rounded-full bg-[#0755AD] hover:bg-[#08245B] text-white text-xs sm:text-sm font-bold shadow-xl flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+      >
+        <Plus className="w-4 h-4" />
+        <span>Create Indent</span>
+      </button>
+
+      {/* Create Indent Modal */}
+      {indentOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-extrabold text-[#08245B]">Create Material Indent</h3>
+              <button onClick={() => setIndentOpen(false)}><X className="w-5 h-5 text-slate-400" /></button>
+            </div>
+            <form onSubmit={handleCreateIndent} className="space-y-3">
+              <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              <input required value={materialName} onChange={(e) => setMaterialName(e.target.value)} placeholder="Material (e.g., Cement - 200 Bags)" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <div className="grid grid-cols-2 gap-2">
+                <input type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Qty" className="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Unit" className="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <input type="number" value={estimatedAmount} onChange={(e) => setEstimatedAmount(e.target.value)} placeholder="Est. Amount (₹)" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <button type="submit" className="w-full py-3 rounded-full bg-[#0755AD] text-white font-bold text-sm cursor-pointer">
+                Submit Indent
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

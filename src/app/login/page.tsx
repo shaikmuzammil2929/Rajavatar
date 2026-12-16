@@ -349,7 +349,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {filteredRoles.map((role) => {
                 const isSelected = selectedRole?.code === role.code;
                 return (
@@ -357,23 +357,26 @@ export default function LoginPage() {
                     key={role.code}
                     type="button"
                     onClick={() => handleSelectRole(role)}
-                    className={`flex items-center justify-between gap-2 p-3 rounded-xl border text-left transition cursor-pointer ${
+                    className={`w-full flex items-center justify-between gap-3 p-3 rounded-2xl border text-left transition cursor-pointer ${
                       isSelected
                         ? "bg-[#EAF6FF] border-[#0755AD] text-[#08245B] shadow-xs"
                         : "bg-white border-slate-200 hover:bg-slate-50 text-slate-800"
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <span
-                        className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                           isSelected ? "border-[#0755AD] bg-[#0755AD]" : "border-slate-300"
                         }`}
                       >
-                        {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                        {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
                       </span>
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#08245B] to-[#0755AD] text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <Users className="w-4 h-4" />
+                      </div>
                       <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-bold truncate">{role.name}</div>
-                        <div className="text-[10px] text-slate-500 truncate">{role.subtitle}</div>
+                        <div className="text-sm font-extrabold text-[#08245B] truncate">{role.name}</div>
+                        <div className="text-xs text-slate-500 truncate">{role.subtitle}</div>
                       </div>
                     </div>
                     {isSelected && <Check className="w-4 h-4 text-[#0755AD] shrink-0" />}

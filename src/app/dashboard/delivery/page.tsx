@@ -3,51 +3,35 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { RoleGridDashboard } from "@/components/RoleGridDashboard";
+import { EmployeeHomeView } from "@/components/EmployeeHomeView";
+import { safeFetchJson } from "@/lib/clientFetch";
+import { PageLoading, PageError } from "@/components/PageState";
 
 export default function DeliveryDashboard() {
   const router = useRouter();
   const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    const res = await safeFetchJson("/api/dashboard", () => router.push("/login"));
+    if (res.error) setError(res.error);
+    if (res.data) setData(res.data);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    fetch("/api/dashboard").then(async (r) => {
-      if (r.status === 401) return router.push("/login");
-      setData(await r.json());
-    });
-  }, [router]);
+    load();
+  }, []);
 
-  if (!data) return null;
-
-  const deliveries = data.deliveries || [];
-  const delivered = deliveries.filter((d: any) => d.status === "DELIVERED").length;
-  const inProgress = deliveries.filter((d: any) => d.status === "IN_PROGRESS").length;
-  const pending = deliveries.filter((d: any) => d.status === "PENDING").length;
-
-  const tiles = [
-    { label: "Dashboard", href: "/deliveries", icon: "BarChart3", primary: true },
-    { label: "My Deliveries", href: "/deliveries", icon: "Truck" },
-    { label: "Pickup Orders", href: "/deliveries?tab=PENDING", icon: "Package" },
-    { label: "Live Tracking", href: "/deliveries", icon: "MapPin" },
-    { label: "Deliveries History", href: "/deliveries?tab=DELIVERED", icon: "History" },
-    { label: "POD (Proof)", href: "/deliveries", icon: "FileCheck" },
-    { label: "Vehicle & Fuel", href: "/fleet/vehicle", icon: "Fuel" },
-    { label: "Issues", href: "/site-updates", icon: "AlertTriangle" },
-    { label: "Settings", href: "/more", icon: "Settings" },
-  ];
+  if (loading) return <PageLoading text="Loading Home..." />;
+  if (error || !data) return <PageError error={error || "Session expired."} onRetry={load} onBackToLogin={() => router.push("/login")} />;
 
   return (
-    <AppShell user={data.user} title="Delivery Executive" isHomeDashboard unreadCount={data.unreadNotifications}>
-      <RoleGridDashboard roleTitle="Delivery Executive" subtitle="Material Delivery & Site Dispatch" userName={data.user.name} tiles={tiles}>
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-          <div className="text-xs font-extrabold text-[#08245B] mb-2">Today&apos;s Summary</div>
-          <div className="grid grid-cols-4 gap-2 text-center">
-            <div className="p-2 rounded-xl bg-sky-50"><div className="text-lg font-extrabold text-[#0755AD]">{deliveries.length}</div><div className="text-[10px]">Assigned</div></div>
-            <div className="p-2 rounded-xl bg-emerald-50"><div className="text-lg font-extrabold text-emerald-700">{delivered}</div><div className="text-[10px]">Delivered</div></div>
-            <div className="p-2 rounded-xl bg-amber-50"><div className="text-lg font-extrabold text-amber-700">{inProgress}</div><div className="text-[10px]">In Progress</div></div>
-            <div className="p-2 rounded-xl bg-rose-50"><div className="text-lg font-extrabold text-rose-700">{pending}</div><div className="text-[10px]">Pending</div></div>
-          </div>
-        </div>
-      </RoleGridDashboard>
+    <AppShell user={data.user} title="Rajavatar Business 360" isHomeDashboard unreadCount={data.unreadNotifications}>
+      <EmployeeHomeView data={data} />
     </AppShell>
   );
 }
