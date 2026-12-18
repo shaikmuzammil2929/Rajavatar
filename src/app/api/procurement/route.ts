@@ -42,6 +42,9 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (user.roleCode === "MD_2") {
+    return NextResponse.json({ error: "Forbidden: MD 2 has view-only access." }, { status: 403 });
+  }
 
   try {
     const body = await req.json();

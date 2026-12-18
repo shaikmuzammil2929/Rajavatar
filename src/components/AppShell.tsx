@@ -8,7 +8,6 @@ import {
   Building2,
   ClipboardCheck,
   FileBarChart,
-  Landmark,
   CheckSquare,
   ShoppingCart,
   Users,
@@ -22,6 +21,9 @@ import {
   Settings,
   Wallet,
   FileSpreadsheet,
+  PlusSquare,
+  Landmark,
+  Eye,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import type { AuthenticatedUser } from "@/lib/auth";
@@ -55,20 +57,31 @@ export function AppShell({
     router.refresh();
   };
 
-  // Exactly 4 bottom navigation buttons: Home, Tasks, Approvals, Expenses
-  const fourBottomNav = [
-    { label: "Home", href: user.roleDef.defaultRoute, icon: Home },
-    { label: "Tasks", href: "/tasks", icon: CheckSquare },
-    { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
-    { label: "Expenses", href: "/finance", icon: Wallet },
-  ];
+  // MD 1 & MD 2 use 6-button nav: Home, Assign Tasks, Approvals, Projects, Finance, Vendors
+  // Delivery Executive & non-MD roles use 4-button nav: Home, Tasks, Approvals, Expenses
+  const bottomNavItems = user.roleDef.isMd
+    ? [
+        { label: "Home", href: "/dashboard/md", icon: Home },
+        { label: "Assign Tasks", href: "/tasks/assign", icon: PlusSquare },
+        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
+        { label: "Projects", href: "/projects", icon: Building2 },
+        { label: "Finance", href: "/finance", icon: Landmark },
+        { label: "Vendors", href: "/procurement/vendors", icon: Users },
+      ]
+    : [
+        { label: "Home", href: user.roleDef.defaultRoute, icon: Home },
+        { label: "Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
+        { label: "Expenses", href: "/finance", icon: Wallet },
+      ];
 
   const desktopLinks = [
     { label: "Home Dashboard", href: user.roleDef.defaultRoute, icon: Home, show: true },
-    { label: "Tasks", href: "/tasks", icon: CheckSquare, show: true },
+    { label: user.roleDef.isMd ? "Assign Tasks" : "Tasks", href: user.roleDef.isMd ? "/tasks/assign" : "/tasks", icon: user.roleDef.isMd ? PlusSquare : CheckSquare, show: true },
     { label: "Approvals", href: "/approvals", icon: ClipboardCheck, show: true },
-    { label: "Expenses & Finance", href: "/finance", icon: Wallet, show: true },
     { label: "Projects", href: "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
+    { label: user.roleDef.isMd ? "Finance" : "Expenses & Finance", href: "/finance", icon: Landmark, show: true },
+    { label: "Vendors", href: "/procurement/vendors", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
     { label: "Procurement", href: "/procurement", icon: ShoppingCart, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
     { label: "Deliveries", href: "/deliveries", icon: Truck, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("deliveries") },
     { label: "Employees & HR", href: "/employees", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.canManageHr },
@@ -85,8 +98,10 @@ export function AppShell({
     .join("")
     .toUpperCase();
 
+  const isMd2Viewer = user.roleCode === "MD_2";
+
   return (
-    <div className="min-h-screen flex bg-[#EAF6FF] overflow-x-hidden">
+    <div className="min-h-[100dvh] w-full max-w-full flex bg-[#EAF6FF] overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-gradient-to-b from-[#08245B] via-[#08245B] to-[#0755AD] text-white shadow-xl z-40">
         <div className="p-4 border-b border-white/10 flex items-center justify-between">
@@ -94,7 +109,14 @@ export function AppShell({
         </div>
 
         <div className="px-4 py-3 border-b border-white/10 bg-white/5">
-          <div className="text-xs text-sky-200 font-medium">{user.roleDef.name}</div>
+          <div className="text-xs text-sky-200 font-medium flex items-center justify-between">
+            <span>{user.roleDef.name}</span>
+            {isMd2Viewer && (
+              <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[9px] font-bold">
+                VIEW ONLY
+              </span>
+            )}
+          </div>
           <div className="text-sm font-bold truncate">{user.name}</div>
           <div className="text-[11px] text-sky-300">{user.empCode}</div>
         </div>
@@ -107,7 +129,7 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-transform active:scale-[0.99] ${
                   active
                     ? "bg-[#FF8500] text-white shadow-md"
                     : "text-sky-100 hover:bg-white/10 hover:text-white"
@@ -122,6 +144,7 @@ export function AppShell({
 
         <div className="p-3 border-t border-white/10">
           <button
+            type="button"
             onClick={handleLogout}
             className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-rose-600/80 text-sm font-semibold transition-colors cursor-pointer"
           >
@@ -138,7 +161,7 @@ export function AppShell({
           <div className="relative w-72 max-w-[82vw] bg-gradient-to-b from-[#08245B] to-[#0755AD] text-white h-full flex flex-col shadow-2xl z-10">
             <div className="p-4 flex items-center justify-between border-b border-white/10">
               <BrandLogo compact light />
-              <button onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg bg-white/10">
+              <button type="button" onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg bg-white/10">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -168,6 +191,7 @@ export function AppShell({
             </nav>
             <div className="p-3 border-t border-white/10">
               <button
+                type="button"
                 onClick={handleLogout}
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-rose-600/90 text-white text-sm font-semibold"
               >
@@ -179,14 +203,18 @@ export function AppShell({
         </div>
       )}
 
-      {/* Main Content Area (no fake phone frame, no battery/wifi/time bar) */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen w-full max-w-full">
-        {/* Top Header */}
-        <header className="sticky top-0 z-30 bg-gradient-to-r from-[#08245B] to-[#0755AD] text-white shadow-md">
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-[100dvh] w-full max-w-full overflow-x-clip">
+        {/* Sticky Top Header */}
+        <header
+          className="sticky top-0 z-30 bg-gradient-to-r from-[#08245B] to-[#0755AD] text-white shadow-md"
+          style={{ transform: "translateZ(0)" }}
+        >
           <div className="flex items-center justify-between px-3 sm:px-6 h-14">
             <div className="flex items-center gap-2.5 min-w-0">
               {isHomeDashboard ? (
                 <button
+                  type="button"
                   onClick={() => setSidebarOpen(true)}
                   aria-label="Open menu"
                   className="lg:hidden p-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition cursor-pointer"
@@ -195,6 +223,7 @@ export function AppShell({
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={() => (backHref ? router.push(backHref) : router.back())}
                   aria-label="Go back"
                   className="p-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition cursor-pointer"
@@ -215,6 +244,11 @@ export function AppShell({
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {isMd2Viewer && (
+                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-200 text-[11px] font-bold">
+                  <Eye className="w-3.5 h-3.5" /> View Only
+                </span>
+              )}
               {headerRight}
               <Link
                 href="/notifications"
@@ -244,34 +278,35 @@ export function AppShell({
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-8 animate-fade-in">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-8 animate-fade-in touch-pan-y">
           {children}
         </main>
 
-        {/* Mobile Sticky Bottom Navigation — Exactly 4 Buttons: Home, Tasks, Approvals, Expenses */}
+        {/* Mobile Sticky Bottom Navigation */}
         <nav
           aria-label="Mobile Bottom Navigation"
           className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(8,36,91,0.08)] safe-bottom"
         >
-          <div className="grid grid-cols-4 h-16">
-            {fourBottomNav.map((item) => {
+          <div className={`grid ${bottomNavItems.length === 6 ? "grid-cols-6" : "grid-cols-4"} h-16`}>
+            {bottomNavItems.map((item) => {
               const Icon = item.icon;
               const active =
                 pathname === item.href ||
+                (item.href === "/dashboard/md" && pathname.startsWith("/dashboard")) ||
                 (item.href === user.roleDef.defaultRoute && pathname.startsWith("/dashboard")) ||
                 (item.href !== "/" && !item.href.startsWith("/dashboard") && pathname.startsWith(item.href + "/"));
               return (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors relative ${
+                  className={`flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-bold transition-colors relative px-0.5 ${
                     active ? "text-[#0755AD]" : "text-slate-600 hover:text-[#0755AD]"
                   }`}
                 >
                   <Icon className={`w-5 h-5 ${active ? "text-[#FF8500]" : "text-[#0755AD]"}`} />
-                  <span>{item.label}</span>
+                  <span className="truncate max-w-full">{item.label}</span>
                   {active && (
-                    <span className="absolute bottom-1 w-8 h-0.5 rounded-full bg-[#FF8500]" />
+                    <span className="absolute bottom-1 w-7 h-0.5 rounded-full bg-[#FF8500]" />
                   )}
                 </Link>
               );

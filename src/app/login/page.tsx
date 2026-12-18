@@ -53,8 +53,23 @@ export default function LoginPage() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
 
-  const filteredRoles = ROLES.filter((r) =>
-    r.name.toLowerCase().includes(roleSearch.toLowerCase())
+  const DROPDOWN_ROLE_CODES = [
+    "MD_1",
+    "MD_2",
+    "PROJECT_HEAD",
+    "ACCOUNTANT",
+    "DELIVERY_EXEC",
+    "SITE_SUPERVISOR",
+    "HR_ADMIN",
+    "SALES_EXEC",
+    "MARKETING_EXEC",
+    "OFFICE_ASSISTANT",
+  ];
+
+  const filteredRoles = ROLES.filter(
+    (r) =>
+      DROPDOWN_ROLE_CODES.includes(r.code) &&
+      r.name.toLowerCase().includes(roleSearch.toLowerCase())
   );
 
   const handleSelectRole = (role: RoleDefinition) => {
@@ -109,7 +124,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#6CC0FA] via-[#B8E1FF] to-[#EAF6FF] relative overflow-x-hidden">
+    <div className="min-h-[100dvh] w-full max-w-full flex flex-col bg-gradient-to-b from-[#6CC0FA] via-[#B8E1FF] to-[#EAF6FF] relative overflow-x-clip">
       {/* Top Construction Header using bright reference hero image */}
       <div className="relative w-full bg-[#B8E1FF] overflow-hidden">
         <div className="max-w-xl mx-auto">
@@ -324,7 +339,7 @@ export default function LoginPage() {
             <div className="bg-gradient-to-r from-[#08245B] to-[#0755AD] text-white px-5 py-4 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold">Select User Role</h2>
-                <p className="text-xs text-sky-200">16 Enterprise Roles • Rajavatar Business 360</p>
+                <p className="text-xs text-sky-200">10 Enterprise Roles • Rajavatar Business 360</p>
               </div>
               <button
                 type="button"

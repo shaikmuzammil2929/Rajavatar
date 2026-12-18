@@ -240,14 +240,16 @@ export default function MdDashboardPage() {
             <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight">{user.roleDef.name}</h2>
             <p className="text-xs text-sky-100 mt-0.5">{user.name} • Company-Wide Command</p>
           </div>
-          <button
-            type="button"
-            onClick={openApprovalsPopup}
-            className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] hover:from-[#FF8500] hover:to-[#EA580C] text-xs font-bold shadow-lg shadow-orange-500/30 flex items-center gap-1 shrink-0 active:scale-95 transition cursor-pointer"
-          >
-            <span>{mdSummary.pendingApprovals} Pending</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </button>
+          {user.roleCode !== "MD_2" && (
+            <button
+              type="button"
+              onClick={openApprovalsPopup}
+              className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] hover:from-[#FF8500] hover:to-[#EA580C] text-xs font-bold shadow-lg shadow-orange-500/30 flex items-center gap-1 shrink-0 active:scale-95 transition cursor-pointer"
+            >
+              <span>{mdSummary.pendingApprovals} Pending</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 

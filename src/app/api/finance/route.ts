@@ -74,7 +74,7 @@ export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  if (!user.roleDef.isMd && !user.roleDef.permissions.canPostTransactions) {
+  if (user.roleCode === "MD_2" || (!user.roleDef.isMd && !user.roleDef.permissions.canPostTransactions)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

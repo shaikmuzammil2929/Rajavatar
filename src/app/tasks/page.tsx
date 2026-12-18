@@ -46,6 +46,7 @@ export default function TasksPage() {
   const [selectedStatus, setSelectedStatus] = useState<"COMPLETED" | "POSTPONED">("COMPLETED");
   const [proofFiles, setProofFiles] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [toast, setToast] = useState("");
 
   // Add Task Modal
   const [addOpen, setAddOpen] = useState(false);
@@ -87,23 +88,32 @@ export default function TasksPage() {
   const handleUpdateStatus = async () => {
     if (!activeTask) return;
     setSubmitting(true);
-    const nextStatus = selectedStatus === "COMPLETED" ? "COMPLETED" : "PENDING";
-    const res = await fetch("/api/tasks", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        id: activeTask.id,
-        status: nextStatus,
-        progressPct: nextStatus === "COMPLETED" ? 100 : 30,
-      }),
-    });
-    if (res.ok) {
-      setActiveTask(null);
-      setProofFiles([]);
-      await load();
+    try {
+      const nextStatus = selectedStatus === "COMPLETED" ? "COMPLETED" : "PENDING";
+      const res = await fetch("/api/tasks", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          id: activeTask.id,
+          status: nextStatus,
+          progressPct: nextStatus === "COMPLETED" ? 100 : 30,
+        }),
+      });
+      if (res.ok) {
+        setToast(`${activeTask.taskCode} updated to ${selectedStatus === "COMPLETED" ? "Completed" : "Postponed"}!`);
+        setActiveTask(null);
+        setProofFiles([]);
+        await load();
+      } else {
+        const d = await res.json().catch(() => null);
+        setToast(d?.error || "Failed to update task status.");
+      }
+    } catch {
+      setToast("Network error while updating status.");
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   const createTask = async (e: React.FormEvent) => {
@@ -163,6 +173,12 @@ export default function TasksPage() {
         </button>
       }
     >
+      {toast && (
+        <div className="mb-3 p-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-between">
+          <span>{toast}</span>
+          <button type="button" onClick={() => setToast("")} className="underline ml-2 cursor-pointer">OK</button>
+        </div>
+      )}
       {/* Search Bar */}
       <div className="flex items-center gap-2 mb-3">
         <div className="flex-1 flex items-center gap-2 bg-white rounded-xl border border-slate-200 px-3 py-2.5 shadow-xs">
