@@ -48,46 +48,21 @@ export default function WorkspaceDirectoryPage() {
   }
 
   const userCatalogRole = mapUserRoleToCatalogRole(user.roleCode);
-  const allowedRoles = user.roleDef.isMd
-    ? Object.keys(ROLE_META)
-    : [userCatalogRole];
+  const allowedRoles = [userCatalogRole];
 
   const screens = SCREENS_CATALOG.filter(
     (s) =>
-      s.role === selectedRole &&
+      s.role === userCatalogRole &&
       (!search.trim() || s.title.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (
-    <AppShell user={user} title="All Role Screens (172)" backHref={user.roleDef.defaultRoute}>
+    <AppShell user={user} title={`${user.roleDef.shortTitle} Modules`} backHref={user.roleDef.defaultRoute}>
       <div className="mb-3">
-        <h2 className="text-lg font-extrabold text-[#08245B]">Rajavatar Business 360 Screens</h2>
+        <h2 className="text-lg font-extrabold text-[#08245B]">{user.roleDef.name} Sections</h2>
         <p className="text-xs text-slate-500">
-          {user.roleDef.isMd
-            ? "All 172 screens across 7 role panels"
-            : `Authorized screens for ${user.roleDef.name}`}
+          Authorized workflow screens for {user.roleDef.name}
         </p>
-      </div>
-
-      {/* Role Switcher Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-3">
-        {allowedRoles.map((rKey) => {
-          const meta = (ROLE_META as Record<string, { name: string }>)[rKey];
-          return (
-            <button
-              type="button"
-              key={rKey}
-              onClick={() => setSelectedRole(rKey)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${
-                selectedRole === rKey
-                  ? "bg-[#0755AD] text-white shadow-sm"
-                  : "bg-white text-slate-700 border border-slate-200"
-              }`}
-            >
-              {meta?.name || rKey}
-            </button>
-          );
-        })}
       </div>
 
       {/* Search */}

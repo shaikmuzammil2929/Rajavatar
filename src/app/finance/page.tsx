@@ -69,6 +69,28 @@ export default function FinancePage() {
     );
   }
 
+  const isMd = user.roleDef.isMd;
+  const wfRole = isMd ? (user.roleCode === "MD_2" ? "MD2" : "MD1") : "ACC";
+
+  const quickActions = [
+    { label: "Record Income", href: isMd ? `/workspace/${wfRole}/record-client-payment` : "/workspace/ACC/record-client-receipt", icon: IndianRupee, cls: "bg-emerald-50 text-emerald-700" },
+    { label: "Add Expense", href: isMd ? `/workspace/${wfRole}/direct-expense-entry` : "/finance/vouchers", icon: FileText, cls: "bg-amber-50 text-amber-700" },
+    { label: "Make Payment", href: isMd ? `/workspace/${wfRole}/pending-payments` : "/workspace/ACC/payments", icon: CreditCard, cls: "bg-sky-50 text-[#0755AD]" },
+    { label: "Receive Payment", href: isMd ? `/workspace/${wfRole}/client-receipts` : "/workspace/ACC/receipts", icon: ArrowDownLeft, cls: "bg-teal-50 text-teal-700" },
+    { label: "Bank Transfer", href: isMd ? `/workspace/${wfRole}/transfer-funds` : "/workspace/ACC/internal-transfers", icon: Landmark, cls: "bg-purple-50 text-purple-700" },
+    { label: "Add Voucher", href: isMd ? `/workspace/${wfRole}/voucher-authentication` : "/workspace/ACC/create-voucher", icon: FileText, cls: "bg-rose-50 text-rose-700" },
+  ];
+
+  const financialModules = [
+    { label: "Receivables", sub: "Client Billing", href: isMd ? `/workspace/${wfRole}/client-receipts` : "/workspace/ACC/receipts", icon: Users, cls: "text-[#0755AD] bg-sky-50" },
+    { label: "Payables", sub: "Vendors", href: "/procurement/vendors", icon: Store, cls: "text-amber-600 bg-amber-50" },
+    { label: "Expenses", sub: "Cash & Bank Sheets", href: isMd ? `/workspace/${wfRole}/direct-expense-entry` : "/workspace/ACC/expenditure", icon: FileText, cls: "text-orange-600 bg-orange-50" },
+    { label: "Payments", sub: "Contractor & Vendor", href: isMd ? `/workspace/${wfRole}/contractor-payments` : "/workspace/ACC/payments", icon: ArrowLeftRight, cls: "text-purple-600 bg-purple-50" },
+    { label: "Vouchers", sub: "Journal / Receipt", href: isMd ? `/workspace/${wfRole}/voucher-authentication` : "/workspace/ACC/vouchers", icon: BookOpen, cls: "text-indigo-600 bg-indigo-50" },
+    { label: "Bank Reconciliation", sub: "SBI & HDFC", href: isMd ? `/workspace/${wfRole}/unaccounted-bank-entries` : "/workspace/ACC/bank-reconciliation", icon: RefreshCw, cls: "text-sky-600 bg-sky-50" },
+    { label: "Salary Advance & Loans", sub: "Advances / Hand Loans", href: isMd ? `/workspace/${wfRole}/loan-hand-loan` : "/workspace/ACC/ledger", icon: Landmark, cls: "text-emerald-600 bg-emerald-50" },
+    { label: "Reports", sub: "P&L, Balance Sheet", href: "/reports", icon: BarChart3, cls: "text-rose-600 bg-rose-50" },
+  ];
   const { summary, expenseByCategory, transactions } = data;
   const totalInOut = (summary.totalReceipts || 0) + (summary.totalSpent || 0);
   const incomePct = totalInOut > 0 ? Math.round((summary.totalReceipts / totalInOut) * 100) : 50;
@@ -193,14 +215,7 @@ export default function FinancePage() {
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-4">
         <h3 className="font-extrabold text-[#08245B] text-sm mb-3">⚡ Quick Actions</h3>
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-          {[
-            { label: "Record Income", href: "/finance/vouchers", icon: IndianRupee, cls: "bg-emerald-50 text-emerald-700" },
-            { label: "Add Expense", href: "/finance/vouchers", icon: FileText, cls: "bg-amber-50 text-amber-700" },
-            { label: "Make Payment", href: "/finance/vouchers", icon: CreditCard, cls: "bg-sky-50 text-[#0755AD]" },
-            { label: "Receive Payment", href: "/finance/vouchers", icon: ArrowDownLeft, cls: "bg-teal-50 text-teal-700" },
-            { label: "Bank Transfer", href: "/finance/vouchers", icon: Landmark, cls: "bg-purple-50 text-purple-700" },
-            { label: "Add Voucher", href: "/finance/vouchers", icon: FileText, cls: "bg-rose-50 text-rose-700" },
-          ].map((q) => {
+          {quickActions.map((q) => {
             const Icon = q.icon;
             return (
               <Link key={q.label} href={q.href} className={`rounded-2xl p-2.5 flex flex-col items-center justify-center text-center ${q.cls}`}>
@@ -216,16 +231,7 @@ export default function FinancePage() {
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-4">
         <h3 className="font-extrabold text-[#08245B] text-sm mb-3">Financial Modules</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {[
-            { label: "Receivables", sub: "Client Billing", href: "/finance", icon: Users, cls: "text-[#0755AD] bg-sky-50" },
-            { label: "Payables", sub: "Vendors", href: "/procurement/vendors", icon: Store, cls: "text-amber-600 bg-amber-50" },
-            { label: "Expenses", sub: "Project / Office", href: "/finance/vouchers", icon: FileText, cls: "text-orange-600 bg-orange-50" },
-            { label: "Payments", sub: "Outward / Inward", href: "/finance/vouchers", icon: ArrowLeftRight, cls: "text-purple-600 bg-purple-50" },
-            { label: "Vouchers", sub: "Journal / Receipt", href: "/finance/vouchers", icon: BookOpen, cls: "text-indigo-600 bg-indigo-50" },
-            { label: "Bank Reconciliation", sub: "SBI & HDFC", href: "/finance", icon: RefreshCw, cls: "text-sky-600 bg-sky-50" },
-            { label: "Accounts Ledger", sub: "Party / Project", href: "/reports", icon: Landmark, cls: "text-emerald-600 bg-emerald-50" },
-            { label: "Reports", sub: "P&L, Balance Sheet", href: "/reports", icon: BarChart3, cls: "text-rose-600 bg-rose-50" },
-          ].map((m) => {
+          {financialModules.map((m) => {
             const Icon = m.icon;
             return (
               <Link key={m.label} href={m.href} className="p-2.5 rounded-xl bg-slate-50 hover:bg-[#EAF6FF] border border-slate-100 flex items-center gap-2.5 transition">

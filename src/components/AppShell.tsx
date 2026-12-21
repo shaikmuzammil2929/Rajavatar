@@ -88,7 +88,6 @@ export function AppShell({
     { label: "CRM & Sales", href: "/crm/leads", icon: FileSpreadsheet, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("crm") },
     { label: "Reports", href: "/reports", icon: FileBarChart, show: user.roleDef.isMd || user.roleDef.permissions.canExportReports },
     { label: "Documents", href: "/documents", icon: FolderOpen, show: true },
-    { label: "All Role Screens (172)", href: "/workspace", icon: PlusSquare, show: true },
     { label: "More / Settings", href: "/more", icon: Settings, show: true },
   ].filter((l) => l.show);
 
