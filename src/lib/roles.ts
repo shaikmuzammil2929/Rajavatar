@@ -58,10 +58,11 @@ export const ROLES: RoleDefinition[] = [
     },
     bottomNav: [
       { label: "Home", href: "/dashboard/md", icon: "Home" },
-      { label: "Projects", href: "/projects", icon: "Building2" },
+      { label: "Add Task", href: "/tasks/assign", icon: "PlusSquare" },
       { label: "Approvals", href: "/approvals", icon: "ClipboardCheck" },
-      { label: "Reports", href: "/reports", icon: "FileBarChart" },
-      { label: "More", href: "/more", icon: "LayoutGrid" },
+      { label: "Projects", href: "/projects", icon: "Building2" },
+      { label: "Finance", href: "/finance", icon: "Landmark" },
+      { label: "Vendors", href: "/procurement/vendors", icon: "Users" },
     ],
   },
   {
@@ -84,7 +85,7 @@ export const ROLES: RoleDefinition[] = [
     },
     bottomNav: [
       { label: "Home", href: "/dashboard/md", icon: "Home" },
-      { label: "Assign Tasks", href: "/tasks/assign", icon: "PlusSquare" },
+      { label: "Add Task", href: "/tasks/assign", icon: "PlusSquare" },
       { label: "Approvals", href: "/approvals", icon: "ClipboardCheck" },
       { label: "Projects", href: "/projects", icon: "Building2" },
       { label: "Finance", href: "/finance", icon: "Landmark" },

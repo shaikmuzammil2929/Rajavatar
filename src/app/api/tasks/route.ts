@@ -79,21 +79,29 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const user = await getSessionUser();
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (user.roleCode === "MD_2") {
+      return NextResponse.json({ error: "Forbidden: MD 2 has view-only access." }, { status: 403 });
+    }
 
-  const body = await req.json();
-  const { id, status, progressPct } = body;
+    const body = await req.json();
+    const { id, status, progressPct } = body;
 
-  const updated = await prisma.task.update({
-    where: { id },
-    data: {
-      status: status ?? undefined,
-      progressPct: progressPct !== undefined ? Number(progressPct) : undefined,
-      completedAt: status === "COMPLETED" ? new Date() : undefined,
-    },
-  });
+    const updated = await prisma.task.update({
+      where: { id },
+      data: {
+        status: status ?? undefined,
+        progressPct: progressPct !== undefined ? Number(progressPct) : undefined,
+        completedAt: status === "COMPLETED" ? new Date() : undefined,
+      },
+    });
 
-  await logAudit(user.id, "UPDATE", "Task", id, `Updated task ${updated.title} -> ${updated.status} (${updated.progressPct}%)`);
-  return NextResponse.json({ task: updated });
+    await logAudit(user.id, "UPDATE", "Task", id, `Updated task ${updated.title} -> ${updated.status} (${updated.progressPct}%)`);
+    return NextResponse.json({ task: updated });
+  } catch (err) {
+    console.error("Task PATCH error:", err);
+    return NextResponse.json({ error: "Failed to update task status." }, { status: 500 });
+  }
 }

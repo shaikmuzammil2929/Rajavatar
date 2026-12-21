@@ -17,8 +17,28 @@ import {
   TrendingUp,
   X,
   AlertCircle,
+  Crown,
+  Layers,
+  Calculator,
+  Truck,
+  HardHat,
+  Megaphone,
+  ClipboardList,
 } from "lucide-react";
 import { ROLES, RoleDefinition } from "@/lib/roles";
+
+const ROLE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  MD_1: Crown,
+  MD_2: Crown,
+  PROJECT_HEAD: Layers,
+  ACCOUNTANT: Calculator,
+  DELIVERY_EXEC: Truck,
+  SITE_SUPERVISOR: HardHat,
+  HR_ADMIN: Users,
+  SALES_EXEC: TrendingUp,
+  MARKETING_EXEC: Megaphone,
+  OFFICE_ASSISTANT: ClipboardList,
+};
 
 const TEST_ACCOUNTS: Record<string, string> = {
   MD_1: "md1",
@@ -367,6 +387,7 @@ export default function LoginPage() {
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {filteredRoles.map((role) => {
                 const isSelected = selectedRole?.code === role.code;
+                const RoleIcon = ROLE_ICON_MAP[role.code] || Users;
                 return (
                   <button
                     key={role.code}
@@ -387,7 +408,7 @@ export default function LoginPage() {
                         {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
                       </span>
                       <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#08245B] to-[#0755AD] text-white flex items-center justify-center shrink-0 shadow-xs">
-                        <Users className="w-4 h-4" />
+                        <RoleIcon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <div className="text-sm font-extrabold text-[#08245B] truncate">{role.name}</div>

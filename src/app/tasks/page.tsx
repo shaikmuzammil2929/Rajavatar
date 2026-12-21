@@ -90,6 +90,7 @@ export default function TasksPage() {
     setSubmitting(true);
     try {
       const nextStatus = selectedStatus === "COMPLETED" ? "COMPLETED" : "PENDING";
+      const nextProgress = nextStatus === "COMPLETED" ? 100 : 30;
       const res = await fetch("/api/tasks", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -97,14 +98,19 @@ export default function TasksPage() {
         body: JSON.stringify({
           id: activeTask.id,
           status: nextStatus,
-          progressPct: nextStatus === "COMPLETED" ? 100 : 30,
+          progressPct: nextProgress,
         }),
       });
       if (res.ok) {
+        // Immediately reflect status update in UI and close modal
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.id === activeTask.id ? { ...t, status: nextStatus, progressPct: nextProgress } : t
+          )
+        );
         setToast(`${activeTask.taskCode} updated to ${selectedStatus === "COMPLETED" ? "Completed" : "Postponed"}!`);
         setActiveTask(null);
         setProofFiles([]);
-        await load();
       } else {
         const d = await res.json().catch(() => null);
         setToast(d?.error || "Failed to update task status.");

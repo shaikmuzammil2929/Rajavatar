@@ -57,12 +57,12 @@ export function AppShell({
     router.refresh();
   };
 
-  // MD 1 & MD 2 use 6-button nav: Home, Assign Tasks, Approvals, Projects, Finance, Vendors
+  // MD 1 & MD 2 use 6-button nav: Home, Add Task, Approvals, Projects, Finance, Vendors
   // Delivery Executive & non-MD roles use 4-button nav: Home, Tasks, Approvals, Expenses
   const bottomNavItems = user.roleDef.isMd
     ? [
         { label: "Home", href: "/dashboard/md", icon: Home },
-        { label: "Assign Tasks", href: "/tasks/assign", icon: PlusSquare },
+        { label: "Add Task", href: "/tasks/assign", icon: PlusSquare },
         { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
         { label: "Projects", href: "/projects", icon: Building2 },
         { label: "Finance", href: "/finance", icon: Landmark },
@@ -77,13 +77,13 @@ export function AppShell({
 
   const desktopLinks = [
     { label: "Home Dashboard", href: user.roleDef.defaultRoute, icon: Home, show: true },
-    { label: user.roleDef.isMd ? "Assign Tasks" : "Tasks", href: user.roleDef.isMd ? "/tasks/assign" : "/tasks", icon: user.roleDef.isMd ? PlusSquare : CheckSquare, show: true },
+    { label: user.roleDef.isMd ? "Add Task" : "Tasks", href: user.roleDef.isMd ? "/tasks/assign" : "/tasks", icon: user.roleDef.isMd ? PlusSquare : CheckSquare, show: true },
     { label: "Approvals", href: "/approvals", icon: ClipboardCheck, show: true },
     { label: "Projects", href: "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
     { label: user.roleDef.isMd ? "Finance" : "Expenses & Finance", href: "/finance", icon: Landmark, show: true },
     { label: "Vendors", href: "/procurement/vendors", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
     { label: "Procurement", href: "/procurement", icon: ShoppingCart, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
-    { label: "Deliveries", href: "/deliveries", icon: Truck, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("deliveries") },
+    { label: "Deliveries", href: "/deliveries", icon: Truck, show: !user.roleDef.isMd && user.roleDef.permissions.modules.includes("deliveries") },
     { label: "Employees & HR", href: "/employees", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.canManageHr },
     { label: "CRM & Sales", href: "/crm/leads", icon: FileSpreadsheet, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("crm") },
     { label: "Reports", href: "/reports", icon: FileBarChart, show: user.roleDef.isMd || user.roleDef.permissions.canExportReports },
