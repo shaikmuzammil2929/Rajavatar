@@ -389,7 +389,7 @@ export default function MdDashboardPage() {
               { label: "Finance & Accounts", href: "/finance", icon: Landmark, badge: "Double-Entry" },
               { label: "Procurement", href: "/procurement", icon: Building2, badge: "PO & Indents" },
               { label: "Employees & HR", href: "/employees", icon: Users, badge: `${mdSummary.totalEmployees} Staff` },
-              { label: "Reports & MIS", href: "/reports", icon: TrendingUp, badge: "Export CSV" },
+              { label: "All Screens (172)", href: "/workspace", icon: Building2, badge: "7 Panels" },
               { label: "Confidential MD", href: "/documents?tab=CONFIDENTIAL_MD", icon: Lock, badge: "MD Only" },
             ].map((m) => {
               const Icon = m.icon;

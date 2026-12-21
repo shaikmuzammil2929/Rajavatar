@@ -46,6 +46,7 @@ export default function MorePage() {
   }
 
   const modules = [
+    { label: "All Role Screens (172)", href: "/workspace", icon: CheckSquare, show: true },
     { label: "Tasks & Work Management", href: "/tasks", icon: CheckSquare, show: true },
     { label: "Employees & HRMS", href: "/employees", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.canManageHr },
     { label: "Finance & Accounts", href: "/finance", icon: Landmark, show: user.roleDef.isMd || user.roleDef.permissions.canManageFinance },
