@@ -43,9 +43,19 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const { name, location, totalValue, startDate, targetDate, description, status } = body;
+    const {
+      name,
+      location,
+      totalValue,
+      startDate,
+      targetDate,
+      description,
+      status,
+      projectHeadId,
+      siteSupervisorId,
+    } = body;
     if (!name || !location) {
-      return NextResponse.json({ error: "Project name and location are required." }, { status: 400 });
+      return NextResponse.json({ error: "Project name and site address are required." }, { status: 400 });
     }
 
     const count = await prisma.project.count();
@@ -71,6 +81,22 @@ export async function POST(req: Request) {
     await prisma.projectMember.create({
       data: { projectId: project.id, userId: user.id, roleInProject: "LEAD" },
     });
+
+    if (projectHeadId && projectHeadId !== user.id) {
+      await prisma.projectMember.upsert({
+        where: { projectId_userId: { projectId: project.id, userId: projectHeadId } },
+        update: { roleInProject: "PROJECT_HEAD" },
+        create: { projectId: project.id, userId: projectHeadId, roleInProject: "PROJECT_HEAD" },
+      });
+    }
+
+    if (siteSupervisorId && siteSupervisorId !== user.id && siteSupervisorId !== projectHeadId) {
+      await prisma.projectMember.upsert({
+        where: { projectId_userId: { projectId: project.id, userId: siteSupervisorId } },
+        update: { roleInProject: "SITE_SUPERVISOR" },
+        create: { projectId: project.id, userId: siteSupervisorId, roleInProject: "SITE_SUPERVISOR" },
+      });
+    }
 
     await logAudit(user.id, "CREATE", "Project", project.id, `Created project ${project.name}`);
     return NextResponse.json({ project }, { status: 201 });

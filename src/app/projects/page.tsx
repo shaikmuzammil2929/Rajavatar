@@ -146,13 +146,12 @@ export default function ProjectsPage() {
           </div>
         </div>
         {canCreate && (
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
+          <Link
+            href="/projects/new"
             className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] text-white text-xs font-bold shadow-md flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Add Project
-          </button>
+          </Link>
         )}
       </div>
 
