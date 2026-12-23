@@ -100,11 +100,14 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   if (clean === "add employee" && role === "HR") {
     return `/workspace/${role}/add-employee`;
   }
-  if (clean === "prepare payroll" && role === "HR") {
+  if ((clean === "prepare payroll" || clean === "prepare") && role === "HR") {
     return `/workspace/${role}/prepare-employee-payroll`;
   }
-  if ((clean === "salary slip" || clean === "slip") && role === "HR") {
+  if ((clean === "salary slip" || clean === "slip" || clean === "payroll") && role === "HR" && currentSlug === "payroll") {
     return `/workspace/${role}/salary-slip`;
+  }
+  if ((clean === "report" || clean === "download report") && role === "HR" && currentSlug === "payroll") {
+    return `/workspace/${role}/hr-reports`;
   }
   if ((clean === "hr reports" || clean === "reports") && role === "HR") {
     return `/workspace/${role}/hr-reports`;
@@ -382,6 +385,8 @@ export default function DynamicScreenPage() {
       clean === "update status" ||
       clean === "add employee" ||
       clean === "prepare payroll" ||
+      (clean === "prepare" && role === "HR") ||
+      (clean === "download report" && role === "HR") ||
       (clean === "add vendor" && slug !== "add-vendor") ||
       clean === "assign new task" ||
       clean === "reassign" ||
@@ -777,6 +782,13 @@ export default function DynamicScreenPage() {
                         <option value="Journal Voucher">Journal Voucher</option>
                         <option value="Receipt Voucher">Receipt Voucher</option>
                         <option value="Payment Voucher">Payment Voucher</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("employee / month") && (
+                      <>
+                        <option value="Ramesh • December 2026">Ramesh • December 2026</option>
+                        <option value="Suresh • December 2026">Suresh • December 2026</option>
+                        <option value="Karthik • December 2026">Karthik • December 2026</option>
                       </>
                     )}
                     {label.toLowerCase().includes("designation") && (
