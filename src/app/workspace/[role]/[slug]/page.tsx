@@ -76,7 +76,7 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   const roleScreens = getScreensForRole(role);
   const clean = label.toLowerCase().trim().replace(/^(view|open|track)\s+/i, "");
 
-  if (clean === "record client payment" || clean === "record receipt" || clean === "client receipt") {
+  if (clean === "record client payment" || clean === "record receipt" || clean === "client receipt" || (clean === "record payment" && currentSlug === "client-ledger")) {
     const rcp = roleScreens.find((s) => s.slug === "record-client-payment" || s.slug === "record-client-receipt");
     if (rcp) return `/workspace/${role}/${rcp.slug}`;
   }
@@ -84,10 +84,26 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
     const crs = roleScreens.find((s) => s.slug === "client-receipts" || s.slug === "receipts");
     if (crs) return `/workspace/${role}/${crs.slug}`;
   }
+  if (clean === "ledger" && currentSlug === "client-receipts") {
+    return `/workspace/${role}/client-ledger`;
+  }
+  if (clean === "receipt" && currentSlug === "client-ledger") {
+    return `/workspace/ACC/payment-acknowledgement`;
+  }
   if (clean === "add cost") {
     const ac = roleScreens.find((s) => s.slug === "add-additional-cost");
     if (ac) return `/workspace/${role}/${ac.slug}`;
   }
+  if (clean === "cash expenditure") return "/workspace/ACC/cash-expenditure-sheet";
+  if (clean === "bank expenditure") return "/workspace/ACC/bank-expenditure-sheet";
+  if (clean === "salary advances") return `/workspace/${role}/salary-advance`;
+  if (clean === "loans / hand loans") return `/workspace/${role}/loan-hand-loan`;
+  if (clean === "receivables" && currentSlug === "loan-hand-loan") return `/workspace/${role}/loan-receivables`;
+  if (clean === "bank reconciliation") return `/workspace/${role}/unaccounted-bank-entries`;
+  if (clean === "vouchers") return `/workspace/${role}/voucher-authentication`;
+  if (clean === "pending" && currentSlug === "finance") return `/workspace/${role}/pending-payments`;
+  if (clean === "transfer funds") return `/workspace/${role}/transfer-funds`;
+  if (clean === "history" && currentSlug === "salary-advance") return "/employees/payroll";
   if (clean === "raise indent" || clean === "raise new indent" || clean === "raise material indent") {
     const ri = roleScreens.find((s) => s.slug === "raise-material-indent");
     if (ri) return `/workspace/${role}/${ri.slug}`;
@@ -323,7 +339,9 @@ export default function DynamicScreenPage() {
       clean === "update" ||
       clean === "record client payment" ||
       clean === "record receipt" ||
-      clean === "add cost"
+      (clean === "record payment" && slug === "client-ledger") ||
+      (clean === "add cost" && slug !== "add-additional-cost") ||
+      (clean === "transfer funds" && slug === "internal-transfers")
     ) {
       router.push(resolveTileTarget(role, actionLabel, slug));
       return;
