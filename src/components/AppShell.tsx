@@ -51,8 +51,8 @@ function getRoleBottomNav(user: AuthenticatedUser) {
       return [
         { label: "Home", href: "/dashboard/md", icon: Home },
         { label: "Assign Tasks", href: "/workspace/MD1/assign-tasks", icon: PlusSquare },
-        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
-        { label: "Projects", href: "/projects", icon: Building2 },
+        { label: "Approvals", href: "/workspace/MD1/approvals", icon: ClipboardCheck },
+        { label: "Projects", href: "/workspace/MD1/projects", icon: Building2 },
         { label: "Finance", href: "/workspace/MD1/finance", icon: Landmark },
         { label: "Vendors", href: "/workspace/MD1/vendors", icon: Users },
       ];
@@ -140,8 +140,8 @@ export function AppShell({
   const desktopLinks = [
     { label: "Home Dashboard", href: user.roleDef.defaultRoute, icon: Home, show: true },
     { label: user.roleDef.isMd ? "Assign Tasks" : "Tasks", href: user.roleCode === "MD_1" ? "/workspace/MD1/assign-tasks" : user.roleDef.isMd ? "/tasks/assign" : "/tasks", icon: user.roleDef.isMd ? PlusSquare : CheckSquare, show: user.roleCode !== "MD_2" },
-    { label: "Approvals", href: "/approvals", icon: ClipboardCheck, show: true },
-    { label: "Projects", href: "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
+    { label: "Approvals", href: user.roleCode === "MD_1" ? "/workspace/MD1/approvals" : "/approvals", icon: ClipboardCheck, show: true },
+    { label: "Projects", href: user.roleCode === "MD_1" ? "/workspace/MD1/projects" : "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
     { label: user.roleDef.isMd ? "Finance" : "Expenses & Finance", href: user.roleCode === "MD_1" ? "/workspace/MD1/finance" : "/finance", icon: Landmark, show: true },
     { label: "Vendors", href: user.roleCode === "MD_1" ? "/workspace/MD1/vendors" : "/procurement/vendors", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
     { label: "Procurement", href: "/procurement", icon: ShoppingCart, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },

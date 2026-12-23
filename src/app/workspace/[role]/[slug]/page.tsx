@@ -76,6 +76,15 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   const roleScreens = getScreensForRole(role);
   const clean = label.toLowerCase().trim().replace(/^(view|open|track)\s+/i, "");
 
+  if (clean === "add project" || clean === "edit project") {
+    return `/workspace/${role}/add-project`;
+  }
+  if (clean === "project" && role === "MD1") {
+    return `/workspace/${role}/project-workspace`;
+  }
+  if (clean === "indents" && currentSlug === "project-workspace" && role === "MD1") {
+    return `/workspace/${role}/approvals`;
+  }
   if (clean === "add vendor") {
     return `/workspace/${role}/add-vendor`;
   }
@@ -316,7 +325,7 @@ export default function DynamicScreenPage() {
 
   const isReadOnlyMd2 = user.roleCode === "MD_2";
 
-  const handleAction = async (actionLabel: string) => {
+  const handleAction = async (actionLabel: string, cardTitle?: string) => {
     const clean = actionLabel.toLowerCase().trim();
 
     if (isReadOnlyMd2 && !isAllowedForMd2(actionLabel)) {
@@ -338,6 +347,8 @@ export default function DynamicScreenPage() {
       return;
     }
     if (
+      (clean === "add project" && slug !== "add-project") ||
+      clean === "edit project" ||
       (clean === "add vendor" && slug !== "add-vendor") ||
       clean === "assign new task" ||
       clean === "reassign" ||
@@ -391,6 +402,17 @@ export default function DynamicScreenPage() {
     }
     // Navigate if it's a pure view/navigation button
     if (clean === "view" || clean.startsWith("view ") || clean.startsWith("open ") || clean.startsWith("track ")) {
+      if (role === "MD1" && slug === "approvals" && clean === "view" && cardTitle) {
+        const ct = cardTitle.toLowerCase();
+        if (ct.includes("contractor")) {
+          router.push("/workspace/MD1/contractor-payment-detail");
+          return;
+        }
+        if (ct.includes("voucher")) {
+          router.push("/workspace/MD1/voucher-authentication");
+          return;
+        }
+      }
       const target = resolveTileTarget(role, actionLabel, slug);
       router.push(target);
       return;
@@ -575,7 +597,7 @@ export default function DynamicScreenPage() {
           }
 
           if (type === "card") {
-            const [, title, sub, lines, btns, badge] = block;
+            const [, title, sub, lines, btns, badge, accentColor] = block;
             if (
               search.trim() &&
               !String(title).toLowerCase().includes(search.toLowerCase()) &&
@@ -587,32 +609,43 @@ export default function DynamicScreenPage() {
               ? (isReadOnlyMd2 ? btns.filter(isAllowedForMd2) : btns)
               : [];
             const isDateRangeCard = String(title).toLowerCase().includes("select date range");
+            const badgeTone = badge?.[1];
+            const badgeCls =
+              badgeTone === "red"
+                ? "bg-rose-50 text-rose-700"
+                : badgeTone === "orange"
+                ? "bg-amber-50 text-amber-700"
+                : badgeTone === "green"
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-sky-50 text-[#0755AD]";
             return (
-              <div key={idx} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-extrabold text-[#08245B] text-sm">{title}</div>
-                    {sub && !isDateRangeCard && <div className="text-xs text-slate-500 mt-0.5">{sub}</div>}
-                    {isDateRangeCard && (
-                      <select
-                        value={dateRange}
-                        onChange={(e) => {
-                          setDateRange(e.target.value);
-                          setToast(`Report period updated to ${e.target.value}.`);
-                        }}
-                        className="mt-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#08245B] bg-slate-50"
-                      >
-                        <option value="This Month">This Month</option>
-                        <option value="Last Month">Last Month</option>
-                        <option value="This Quarter">This Quarter</option>
-                        <option value="FY 2025-26">FY 2025-26</option>
-                      </select>
-                    )}
-                  </div>
+              <div
+                key={idx}
+                className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5"
+                style={accentColor ? { borderLeftWidth: "4px", borderLeftColor: accentColor } : undefined}
+              >
+                <div className="min-w-0 space-y-1">
                   {badge && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0755AD] text-[10px] font-bold shrink-0">
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}`}>
                       {badge[0]}
                     </span>
+                  )}
+                  <div className="font-extrabold text-[#08245B] text-sm">{title}</div>
+                  {sub && !isDateRangeCard && <div className="text-xs text-slate-500">{sub}</div>}
+                  {isDateRangeCard && (
+                    <select
+                      value={dateRange}
+                      onChange={(e) => {
+                        setDateRange(e.target.value);
+                        setToast(`Report period updated to ${e.target.value}.`);
+                      }}
+                      className="mt-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#08245B] bg-slate-50"
+                    >
+                      <option value="This Month">This Month</option>
+                      <option value="Last Month">Last Month</option>
+                      <option value="This Quarter">This Quarter</option>
+                      <option value="FY 2025-26">FY 2025-26</option>
+                    </select>
                   )}
                 </div>
                 {Array.isArray(lines) && lines.length > 0 && (
@@ -623,19 +656,25 @@ export default function DynamicScreenPage() {
                   </div>
                 )}
                 {visibleBtns.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {visibleBtns.map((b: string) => (
-                      <button
-                        type="button"
-                        key={b}
-                        disabled={submitting}
-                        onClick={() => handleAction(b)}
-                        className="px-3 py-1.5 rounded-full bg-[#EFF6FF] hover:bg-[#0755AD] hover:text-white text-[#0755AD] text-xs font-bold transition cursor-pointer flex items-center gap-1"
-                      >
-                        <span>{b}</span>
-                        <ChevronRight className="w-3 h-3" />
-                      </button>
-                    ))}
+                  <div className={`grid gap-2 pt-1 ${visibleBtns.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+                    {visibleBtns.map((b: string, bi: number) => {
+                      const isPrimary = bi === visibleBtns.length - 1;
+                      return (
+                        <button
+                          type="button"
+                          key={b}
+                          disabled={submitting}
+                          onClick={() => handleAction(b, String(title))}
+                          className={`py-2.5 px-3 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1 ${
+                            isPrimary
+                              ? "bg-[#0755AD] hover:bg-[#08245B] text-white"
+                              : "bg-white border border-[#0755AD]/40 hover:border-[#0755AD] text-[#0755AD]"
+                          }`}
+                        >
+                          <span>{b}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
