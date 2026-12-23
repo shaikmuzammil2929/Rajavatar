@@ -76,6 +76,12 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   const roleScreens = getScreensForRole(role);
   const clean = label.toLowerCase().trim().replace(/^(view|open|track)\s+/i, "");
 
+  if (clean === "add vendor") {
+    return `/workspace/${role}/add-vendor`;
+  }
+  if (clean === "ledger" && currentSlug === "vendors") {
+    return `/workspace/${role}/vendor-ledger`;
+  }
   if (clean === "assign new task" || (clean === "reassign" && currentSlug === "assign-tasks")) {
     return `/workspace/${role}/assign-new-task`;
   }
@@ -332,6 +338,7 @@ export default function DynamicScreenPage() {
       return;
     }
     if (
+      (clean === "add vendor" && slug !== "add-vendor") ||
       clean === "assign new task" ||
       clean === "reassign" ||
       clean === "create voucher" ||
@@ -698,6 +705,14 @@ export default function DynamicScreenPage() {
                         <option value="Journal Voucher">Journal Voucher</option>
                         <option value="Receipt Voucher">Receipt Voucher</option>
                         <option value="Payment Voucher">Payment Voucher</option>
+                      </>
+                    )}
+                    {label.toLowerCase() === "category" && (
+                      <>
+                        <option value="Electrical Supplier">Electrical Supplier</option>
+                        <option value="Civil Contractor">Civil Contractor</option>
+                        <option value="Equipment Rental">Equipment Rental</option>
+                        <option value="Transport & Logistics">Transport &amp; Logistics</option>
                       </>
                     )}
                     {label.toLowerCase() === "vendor" && (

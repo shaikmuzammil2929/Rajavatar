@@ -54,7 +54,7 @@ function getRoleBottomNav(user: AuthenticatedUser) {
         { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
         { label: "Projects", href: "/projects", icon: Building2 },
         { label: "Finance", href: "/workspace/MD1/finance", icon: Landmark },
-        { label: "Vendors", href: "/procurement/vendors", icon: Users },
+        { label: "Vendors", href: "/workspace/MD1/vendors", icon: Users },
       ];
     case "MD_2":
       return [
@@ -143,7 +143,7 @@ export function AppShell({
     { label: "Approvals", href: "/approvals", icon: ClipboardCheck, show: true },
     { label: "Projects", href: "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
     { label: user.roleDef.isMd ? "Finance" : "Expenses & Finance", href: user.roleCode === "MD_1" ? "/workspace/MD1/finance" : "/finance", icon: Landmark, show: true },
-    { label: "Vendors", href: "/procurement/vendors", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
+    { label: "Vendors", href: user.roleCode === "MD_1" ? "/workspace/MD1/vendors" : "/procurement/vendors", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
     { label: "Procurement", href: "/procurement", icon: ShoppingCart, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
     { label: "Deliveries", href: "/deliveries", icon: Truck, show: !user.roleDef.isMd && user.roleDef.permissions.modules.includes("deliveries") },
     { label: "Employees & HR", href: "/employees", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.canManageHr },
