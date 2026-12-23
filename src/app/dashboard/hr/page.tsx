@@ -19,18 +19,18 @@ export default function HrDashboard() {
   if (!data) return null;
 
   const tiles = [
-    { label: "Dashboard", href: "/employees", icon: "BarChart3", primary: true },
-    { label: "Employees", href: "/employees", icon: "Users" },
+    { label: "Employees", href: "/employees", icon: "Users", primary: true },
+    { label: "Add Employee", href: "/workspace/HR/add-employee", icon: "UserPlus" },
     { label: "Attendance", href: "/employees/attendance", icon: "CalendarCheck" },
-    { label: "Leave Management", href: "/employees/leave", icon: "Umbrella" },
+    { label: "Leave Requests", href: "/employees/leave", icon: "Umbrella" },
     { label: "Payroll", href: "/employees/payroll", icon: "IndianRupee" },
-    { label: "Recruitment", href: "/employees", icon: "UserPlus" },
-    { label: "Onboarding", href: "/employees", icon: "UserCheck" },
-    { label: "Performance", href: "/reports", icon: "Award" },
-    { label: "Training", href: "/tasks", icon: "GraduationCap" },
-    { label: "Documents", href: "/documents", icon: "FolderOpen" },
-    { label: "Compliance", href: "/reports", icon: "ShieldCheck" },
-    { label: "Settings", href: "/more", icon: "Settings" },
+    { label: "Prepare Payroll", href: "/workspace/HR/prepare-payroll", icon: "FileText" },
+    { label: "Office Expense", href: "/workspace/HR/office-expense-request", icon: "Wallet" },
+    { label: "Salary Advances", href: "/workspace/HR/salary-advances", icon: "IndianRupee" },
+    { label: "My Cash", href: "/workspace/HR/my-cash-holding", icon: "Landmark" },
+    { label: "Tasks", href: "/tasks", icon: "CheckSquare" },
+    { label: "HR Reports", href: "/workspace/HR/hr-reports", icon: "FileBarChart" },
+    { label: "Settings", href: "/profile", icon: "Settings" },
   ];
 
   return (

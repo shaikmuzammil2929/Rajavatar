@@ -19,18 +19,18 @@ export default function ProjectHeadDashboard() {
   if (!data) return null;
 
   const tiles = [
-    { label: "Dashboard", href: "/projects", icon: "BarChart3", primary: true },
-    { label: "Projects", href: "/projects", icon: "Building2" },
-    { label: "Site Progress", href: "/site-updates", icon: "HardHat" },
-    { label: "Tasks", href: "/tasks", icon: "CheckSquare" },
-    { label: "Materials", href: "/procurement/stock", icon: "Package" },
-    { label: "Procurement", href: "/procurement", icon: "ShoppingCart" },
-    { label: "Workforce", href: "/employees", icon: "Users" },
-    { label: "Drawings", href: "/documents", icon: "Ruler" },
+    { label: "My Projects", href: "/projects", icon: "Building2", primary: true },
+    { label: "Raise Indent", href: "/workspace/PH/raise-material-indent", icon: "ShoppingCart" },
+    { label: "Material Indents", href: "/workspace/PH/material-indents", icon: "FileText" },
+    { label: "Indent Tracking", href: "/workspace/PH/indent-tracking", icon: "Truck" },
+    { label: "Confirm Materials", href: "/workspace/PH/verify-material-receipt", icon: "ClipboardCheck" },
+    { label: "Contractors", href: "/workspace/PH/contractors", icon: "Users" },
+    { label: "Contractor Request", href: "/workspace/PH/contractor-payment-request", icon: "IndianRupee" },
+    { label: "Request Payment", href: "/workspace/PH/project-payment-requests", icon: "Wallet" },
+    { label: "Assigned Tasks", href: "/tasks", icon: "CheckSquare" },
+    { label: "Site Progress", href: "/workspace/PH/update-project-progress", icon: "HardHat" },
+    { label: "My Cash", href: "/workspace/PH/my-cash-holding", icon: "Landmark" },
     { label: "Reports", href: "/reports", icon: "FileBarChart" },
-    { label: "Issues / RFIs", href: "/site-updates", icon: "AlertTriangle" },
-    { label: "Approvals", href: "/approvals", icon: "ClipboardCheck" },
-    { label: "Settings", href: "/more", icon: "Settings" },
   ];
 
   return (

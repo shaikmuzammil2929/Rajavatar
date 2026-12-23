@@ -20,18 +20,18 @@ export default function AccountantDashboard() {
   if (!data) return null;
 
   const tiles = [
-    { label: "Dashboard", href: "/finance", icon: "BarChart3", primary: true },
-    { label: "Vouchers", href: "/finance/vouchers", icon: "FileText" },
-    { label: "Ledger", href: "/finance", icon: "BookOpen" },
-    { label: "Receipts", href: "/finance?tab=Income", icon: "Download" },
-    { label: "Payments", href: "/finance?tab=Payments", icon: "IndianRupee" },
-    { label: "Expenses", href: "/finance?tab=Expense", icon: "ShoppingCart" },
-    { label: "Bank & Cash", href: "/finance", icon: "Landmark" },
-    { label: "Journal", href: "/finance/vouchers", icon: "FileEdit" },
-    { label: "Reconciliation", href: "/finance", icon: "RefreshCw" },
-    { label: "GST", href: "/reports", icon: "Receipt" },
+    { label: "Dashboard", href: "/workspace/ACC/accounts-dashboard", icon: "BarChart3", primary: true },
+    { label: "Vouchers", href: "/workspace/ACC/vouchers", icon: "FileText" },
+    { label: "Ledger", href: "/workspace/ACC/ledger", icon: "BookOpen" },
+    { label: "Receipts", href: "/workspace/ACC/receipts", icon: "Download" },
+    { label: "Payments", href: "/workspace/ACC/payments", icon: "IndianRupee" },
+    { label: "Expenses", href: "/workspace/ACC/expenditure", icon: "ShoppingCart" },
+    { label: "Bank & Cash", href: "/workspace/ACC/bank-cash", icon: "Landmark" },
+    { label: "Journal", href: "/workspace/ACC/journal", icon: "FileEdit" },
+    { label: "Reconciliation", href: "/workspace/ACC/bank-reconciliation", icon: "RefreshCw" },
+    { label: "GST", href: "/workspace/ACC/gst-and-tax-records", icon: "Receipt" },
     { label: "Reports", href: "/reports", icon: "FileBarChart" },
-    { label: "Settings", href: "/more", icon: "Settings" },
+    { label: "Settings", href: "/profile", icon: "Settings" },
   ];
 
   return (

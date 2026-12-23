@@ -53,6 +53,25 @@ export default function SiteSupervisorDashboard() {
         ))}
       </div>
 
+      {/* Site Supervisor Quick Actions from PDF */}
+      <div className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 mb-4">
+        <div className="text-xs font-extrabold text-[#08245B] mb-2.5">Quick Actions</div>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {[
+            { label: "Confirm Receipt", href: "/workspace/SS/material-receipt-verification" },
+            { label: "Site Update", href: "/workspace/SS/daily-site-update" },
+            { label: "Raise Indent", href: "/workspace/SS/raise-material-indent" },
+            { label: "Discrepancy", href: "/workspace/SS/report-quantity-discrepancy" },
+            { label: "Incoming", href: "/workspace/SS/incoming-materials" },
+            { label: "Request Pay", href: "/workspace/SS/payment-requests" },
+          ].map((q) => (
+            <Link key={q.label} href={q.href} className="p-2.5 rounded-xl bg-[#EFF6FF] hover:bg-[#0755AD] hover:text-white text-[#08245B] text-[11px] font-bold transition">
+              {q.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-extrabold text-[#08245B] text-sm">Today&apos;s Tasks ({tasks.length})</h3>

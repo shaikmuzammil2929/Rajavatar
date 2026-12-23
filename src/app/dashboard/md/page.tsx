@@ -380,18 +380,28 @@ export default function MdDashboardPage() {
           </div>
         </div>
 
-        {/* Executive Command Shortcuts */}
+        {/* Quick Actions matching PDF */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100">
-          <h3 className="font-extrabold text-[#08245B] text-base mb-3">MD Command Modules</h3>
+          <h3 className="font-extrabold text-[#08245B] text-base mb-3">Quick Actions</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {[
-              { label: "Approval Centre", href: "/approvals", icon: ClipboardCheck, badge: `${mdSummary.pendingApprovals} Pending` },
-              { label: "Finance & Accounts", href: "/finance", icon: Landmark, badge: "Double-Entry" },
-              { label: "Procurement", href: "/procurement", icon: Building2, badge: "PO & Indents" },
-              { label: "Employees & HR", href: "/employees", icon: Users, badge: `${mdSummary.totalEmployees} Staff` },
-              { label: "Reports & MIS", href: "/reports", icon: TrendingUp, badge: "Export CSV" },
-              { label: "Confidential MD", href: "/documents?tab=CONFIDENTIAL_MD", icon: Lock, badge: "MD Only" },
-            ].map((m) => {
+            {(user.roleCode === "MD_2"
+              ? [
+                  { label: "View Approvals", href: "/approvals", icon: ClipboardCheck, badge: "Read-Only" },
+                  { label: "Project Progress", href: "/projects", icon: Building2, badge: `${mdSummary.totalProjects} Sites` },
+                  { label: "Finance Summary", href: "/finance", icon: Landmark, badge: "Accounts" },
+                  { label: "Client Receivables", href: "/workspace/MD2/finance", icon: TrendingUp, badge: formatINR(mdSummary.receivables, true) },
+                  { label: "Vendor Payables", href: "/procurement/vendors", icon: Users, badge: formatINR(mdSummary.payables, true) },
+                  { label: "Reports & MIS", href: "/reports", icon: Lock, badge: "Export PDF/CSV" },
+                ]
+              : [
+                  { label: "Direct Expense", href: "/workspace/MD1/direct-expense-entry", icon: IndianRupee, badge: "Personal / Project" },
+                  { label: "Transfer Funds", href: "/workspace/MD1/transfer-funds", icon: Landmark, badge: "Internal Transfer" },
+                  { label: "Client Receipt", href: "/workspace/MD1/record-client-payment", icon: TrendingUp, badge: "Client Payment" },
+                  { label: "Contractor Pay", href: "/workspace/MD1/contractor-payments", icon: HardHat, badge: "MOU & Milestone" },
+                  { label: "Salary Advance", href: "/workspace/MD1/salary-advance", icon: Users, badge: "Employee Advance" },
+                  { label: "Hand Loan", href: "/workspace/MD1/loan-hand-loan", icon: Building2, badge: "Loan Receivable" },
+                ]
+            ).map((m) => {
               const Icon = m.icon;
               return (
                 <Link
