@@ -12,6 +12,7 @@ import {
   Briefcase,
   LayoutGrid,
   Send,
+  Upload,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { safeFetchJson } from "@/lib/clientFetch";
@@ -46,6 +47,9 @@ export default function AssignNewTaskPage() {
   const [vendorId, setVendorId] = useState("");
   const [priority, setPriority] = useState("HIGH");
   const [dueDate, setDueDate] = useState("18 Dec 2026, 05:00 PM");
+  const [remarks, setRemarks] = useState("");
+  const [attachmentName, setAttachmentName] = useState("");
+  const [toast, setToast] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const load = async () => {
@@ -80,16 +84,28 @@ export default function AssignNewTaskPage() {
     load();
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitTask = async (isDraft: boolean) => {
+    if (!title.trim()) {
+      setToast("Please enter a Task Title.");
+      return;
+    }
     setSubmitting(true);
+    const fullDesc = [
+      `[${category}] ${description}`.trim(),
+      remarks.trim() ? `Remarks: ${remarks.trim()}` : "",
+      attachmentName ? `Attachment: ${attachmentName}` : "",
+      isDraft ? "(Saved as Draft)" : "",
+    ]
+      .filter(Boolean)
+      .join(" • ");
+
     const res = await fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
       body: JSON.stringify({
-        title,
-        description: `[${category}] ${description}`,
+        title: title.trim(),
+        description: fullDesc,
         projectId,
         assignedToId,
         priority,
@@ -97,10 +113,20 @@ export default function AssignNewTaskPage() {
       }),
     });
     if (res.ok) {
-      router.push("/tasks/assign");
+      if (isDraft) {
+        setToast("Task saved as draft!");
+        setSubmitting(false);
+      } else {
+        router.push("/tasks/assign");
+      }
     } else {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitTask(false);
   };
 
   if (loading) return <PageLoading text="Loading Assign New Task..." />;
@@ -110,6 +136,12 @@ export default function AssignNewTaskPage() {
 
   return (
     <AppShell user={user} title="Assign New Task" backHref="/tasks/assign">
+      {toast && (
+        <div className="mb-3 p-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-between max-w-3xl mx-auto">
+          <span>{toast}</span>
+          <button type="button" onClick={() => setToast("")} className="underline ml-2 cursor-pointer">OK</button>
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="space-y-3.5 max-w-3xl mx-auto">
         {/* 1. Task Category */}
         <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
@@ -210,23 +242,50 @@ export default function AssignNewTaskPage() {
 
         {/* 7. Due Date */}
         <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-          <label className="block text-xs font-extrabold text-[#08245B] mb-2">7. Due Date & Time *</label>
+          <label className="block text-xs font-extrabold text-[#08245B] mb-2">7. Priority / Due Date *</label>
           <input value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
 
-        {/* Submit Row */}
+        {/* 8. Instructions / Remarks */}
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <label className="block text-xs font-extrabold text-[#08245B] mb-2">8. Instructions / Remarks</label>
+          <textarea
+            rows={2}
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value)}
+            placeholder="Collect material and upload receipt."
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+          />
+        </div>
+
+        {/* 9. Attachments */}
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <label className="block text-xs font-extrabold text-[#08245B] mb-2">9. Attachments</label>
+          <label className="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-2.5 text-sm font-semibold text-[#0755AD] cursor-pointer hover:border-[#0755AD] transition">
+            <Upload className="w-4 h-4 shrink-0" />
+            <span className="truncate">{attachmentName || "Upload supporting document"}</span>
+            <input
+              type="file"
+              onChange={(e) => setAttachmentName(e.target.files?.[0]?.name || "")}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {/* Submit Row: Save Draft & Assign Task */}
         <div className="grid grid-cols-2 gap-3 pt-1">
           <button
             type="button"
-            onClick={() => router.push("/tasks/assign")}
-            className="py-3 rounded-full bg-white border border-slate-300 text-[#08245B] font-bold text-sm cursor-pointer"
+            disabled={submitting}
+            onClick={() => submitTask(true)}
+            className="py-3 rounded-xl bg-white border border-slate-300 text-[#08245B] font-bold text-sm cursor-pointer hover:bg-slate-50"
           >
-            Cancel
+            Save Draft
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="py-3 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+            className="py-3 rounded-xl bg-[#0755AD] hover:bg-[#08245B] text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer"
           >
             <Send className="w-4 h-4" />
             <span>{submitting ? "Assigning..." : "Assign Task"}</span>
