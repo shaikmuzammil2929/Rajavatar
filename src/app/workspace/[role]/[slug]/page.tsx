@@ -85,6 +85,30 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   if (clean === "indents" && currentSlug === "project-workspace" && role === "MD1") {
     return `/workspace/${role}/approvals`;
   }
+  if (clean === "update progress" && role === "SS") {
+    return `/workspace/${role}/daily-site-update`;
+  }
+  if (clean === "indent" && role === "DE") {
+    return `/workspace/${role}/indent-details`;
+  }
+  if (clean === "start procurement" && role === "DE") {
+    return `/workspace/${role}/vendor-confirmation`;
+  }
+  if (clean === "update status" && role === "DE") {
+    return `/workspace/${role}/vendor-confirmation`;
+  }
+  if (clean === "add employee" && role === "HR") {
+    return `/workspace/${role}/add-employee`;
+  }
+  if (clean === "prepare payroll" && role === "HR") {
+    return `/workspace/${role}/prepare-employee-payroll`;
+  }
+  if ((clean === "salary slip" || clean === "slip") && role === "HR") {
+    return `/workspace/${role}/salary-slip`;
+  }
+  if ((clean === "hr reports" || clean === "reports") && role === "HR") {
+    return `/workspace/${role}/hr-reports`;
+  }
   if (clean === "add vendor") {
     return `/workspace/${role}/add-vendor`;
   }
@@ -341,14 +365,23 @@ export default function DynamicScreenPage() {
       router.push("/login");
       return;
     }
-    if (clean === "pdf" || clean === "print voucher" || clean === "print receipt" || clean === "print") {
+    if (clean === "pdf" || clean === "download pdf" || clean === "print voucher" || clean === "print receipt" || clean === "print slip" || clean === "print") {
       window.print();
       setToast("Print / Save as PDF dialog opened.");
+      return;
+    }
+    if (clean === "call vendor") {
+      setToast("Vendor contact dialer ready (+91 98480 12345).");
       return;
     }
     if (
       (clean === "add project" && slug !== "add-project") ||
       clean === "edit project" ||
+      (clean === "update progress" && role === "SS") ||
+      clean === "start procurement" ||
+      clean === "update status" ||
+      clean === "add employee" ||
+      clean === "prepare payroll" ||
       (clean === "add vendor" && slug !== "add-vendor") ||
       clean === "assign new task" ||
       clean === "reassign" ||
@@ -744,6 +777,27 @@ export default function DynamicScreenPage() {
                         <option value="Journal Voucher">Journal Voucher</option>
                         <option value="Receipt Voucher">Receipt Voucher</option>
                         <option value="Payment Voucher">Payment Voucher</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("designation") && (
+                      <>
+                        <option value="Site Engineer • Engineering">Site Engineer • Engineering</option>
+                        <option value="Site Supervisor • Operations">Site Supervisor • Operations</option>
+                        <option value="Accountant • Finance">Accountant • Finance</option>
+                        <option value="Driver • Logistics">Driver • Logistics</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("role / assigned project") && (
+                      <>
+                        <option value="Site Supervisor • Sindhuja Towers">Site Supervisor • Sindhuja Towers</option>
+                        <option value="Project Engineer • Amma Venture">Project Engineer • Amma Venture</option>
+                        <option value="Delivery Executive • Head Office">Delivery Executive • Head Office</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("joining date") && (
+                      <>
+                        <option value="21 Dec 2026">21 Dec 2026</option>
+                        <option value="01 Jan 2027">01 Jan 2027</option>
                       </>
                     )}
                     {label.toLowerCase() === "category" && (

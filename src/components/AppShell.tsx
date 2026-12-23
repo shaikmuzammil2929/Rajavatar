@@ -94,7 +94,7 @@ function getRoleBottomNav(user: AuthenticatedUser) {
       return [
         { label: "Home", href: "/dashboard/delivery", icon: Home },
         { label: "Indents", href: "/workspace/DE/assigned-indents", icon: FileText },
-        { label: "Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Tasks", href: "/workspace/DE/assigned-tasks", icon: CheckSquare },
         { label: "Dispatch", href: "/workspace/DE/dispatch-material", icon: Truck },
         { label: "My Cash", href: "/workspace/DE/my-cash-holding", icon: Wallet },
       ];
