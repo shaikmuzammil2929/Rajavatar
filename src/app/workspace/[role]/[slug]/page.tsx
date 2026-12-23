@@ -260,16 +260,19 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
     return "/projects";
   }
   if (clean === "evidence") return "/approvals";
-  if (
-    clean === "financial summary" ||
-    clean === "project expenses" ||
-    clean === "employee activity" ||
-    clean === "vendor dues" ||
-    clean === "client balances" ||
-    clean === "procurement"
-  ) {
-    return "/reports";
-  }
+  if (clean === "financial summary") return "/reports?type=financial";
+  if (clean === "project expenses") return "/reports?type=projects";
+  if (clean === "employee activity") return "/reports?type=employees";
+  if (clean === "vendor dues") return "/reports?type=vendors";
+  if (clean === "client balances") return "/reports?type=clients";
+  if (clean === "procurement" && currentSlug === "reports") return "/reports?type=procurement";
+  if (clean === "employee directory") return "/workspace/HR/employees";
+  if (clean === "attendance" && role === "HR") return "/workspace/HR/attendance";
+  if (clean === "leave" && role === "HR") return "/workspace/HR/leave-management";
+  if (clean === "payroll" && role === "HR") return "/workspace/HR/payroll";
+  if (clean === "salary advances" && role === "HR") return "/workspace/HR/salary-advances";
+  if (clean === "office expenses" && role === "HR") return "/workspace/HR/office-expense-request";
+  if (clean === "activity" && role === "HR") return "/reports?type=employees";
 
   const exact = roleScreens.find((s) => s.title.toLowerCase() === clean);
   if (exact) return `/workspace/${role}/${exact.slug}`;
@@ -782,6 +785,17 @@ export default function DynamicScreenPage() {
                         <option value="Journal Voucher">Journal Voucher</option>
                         <option value="Receipt Voucher">Receipt Voucher</option>
                         <option value="Payment Voucher">Payment Voucher</option>
+                      </>
+                    )}
+                    {(label.toLowerCase().includes("date range") ||
+                      label.toLowerCase().includes("reporting period") ||
+                      label.toLowerCase() === "period") && (
+                      <>
+                        <option value="Last Month">Last Month</option>
+                        <option value="This Quarter">This Quarter</option>
+                        <option value="Last Quarter">Last Quarter</option>
+                        <option value="FY 2025-26">FY 2025-26</option>
+                        <option value="All Time">All Time</option>
                       </>
                     )}
                     {label.toLowerCase().includes("employee / month") && (
