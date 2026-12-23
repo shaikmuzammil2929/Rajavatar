@@ -253,8 +253,8 @@ export default function MdDashboardPage() {
         </div>
       </div>
 
-      {/* 6 Glossy Animated KPI Cards */}
-      <div className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5 mb-4">
+      {/* 6 Glossy Animated KPI Cards — full number & label visibility on all mobile widths */}
+      <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3.5 mb-4">
         {topCards.map((card) => {
           const IconComponent = card.icon;
           return (
@@ -262,21 +262,21 @@ export default function MdDashboardPage() {
               key={card.id}
               type="button"
               onClick={() => (card.id === "approvals" ? openApprovalsPopup() : setSelectedCard(card))}
-              className={`relative overflow-hidden rounded-2xl p-3 sm:p-4 text-white text-left bg-gradient-to-br ${card.gradient} shadow-lg ${card.shadow} cursor-pointer transform transition-all duration-300 hover:scale-[1.03] active:scale-95 group flex flex-col justify-between min-h-[92px]`}
+              className={`relative overflow-hidden rounded-2xl p-2.5 sm:p-4 text-white text-left bg-gradient-to-br ${card.gradient} shadow-lg ${card.shadow} cursor-pointer transform transition-all duration-300 hover:scale-[1.03] active:scale-95 group flex flex-col justify-between min-h-[86px]`}
             >
               {/* Glossy Shine Overlay */}
               <div className="absolute -top-10 -right-10 w-24 h-24 bg-white/20 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500 pointer-events-none" />
 
               <div className="flex items-start justify-between gap-1 w-full relative z-10">
-                <span className="text-lg sm:text-xl font-extrabold tracking-tight drop-shadow-sm truncate">
+                <span className="text-[13px] min-[375px]:text-[15px] sm:text-xl font-extrabold tracking-tight drop-shadow-sm whitespace-nowrap">
                   {card.value}
                 </span>
-                <div className="p-1.5 bg-white/20 backdrop-blur-md rounded-xl border border-white/30 shrink-0">
-                  <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                <div className="p-1 sm:p-1.5 bg-white/20 backdrop-blur-md rounded-lg sm:rounded-xl border border-white/30 shrink-0">
+                  <IconComponent className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
                 </div>
               </div>
 
-              <span className="mt-2.5 text-[11px] sm:text-xs font-semibold text-white/95 truncate w-full relative z-10">
+              <span className="mt-2 text-[10px] sm:text-xs font-semibold text-white/95 leading-tight w-full relative z-10">
                 {card.label}
               </span>
             </button>

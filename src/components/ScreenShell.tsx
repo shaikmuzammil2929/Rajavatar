@@ -236,13 +236,13 @@ export default function ScreenShell({ spec, children }: ScreenShellProps) {
                         href={resolveTileRoute(catalogScreen.role, lbl)}
                         className="bg-white rounded-2xl p-3 shadow-xs border border-slate-100 hover:border-[#0755AD] transition"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-base sm:text-lg font-extrabold text-[#08245B] truncate">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[13px] min-[375px]:text-[15px] sm:text-lg font-extrabold text-[#08245B] whitespace-nowrap">
                             {val}
                           </span>
-                          <Icon className="w-4 h-4 text-[#0755AD] shrink-0" />
+                          <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0755AD] shrink-0" />
                         </div>
-                        <div className="text-[10px] font-semibold text-slate-500 mt-1 truncate">{lbl}</div>
+                        <div className="text-[10px] font-semibold text-slate-500 mt-1 leading-tight">{lbl}</div>
                       </Link>
                     );
                   })}
