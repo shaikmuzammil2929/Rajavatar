@@ -54,6 +54,70 @@ const TILE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>>
   tasks: CheckCircle2,
 };
 
+function getSelectOptions(label: string, placeholder: string): string[] {
+  const l = label.toLowerCase();
+  const opts: string[] = [placeholder];
+  const pushAll = (items: string[]) => {
+    for (const item of items) {
+      if (item !== placeholder && !opts.includes(item)) opts.push(item);
+    }
+  };
+
+  if (l.includes("date range") || l.includes("reporting period") || l === "period" || l.includes("salary month")) {
+    pushAll(["This Month", "Last Month", "December 2026", "November 2026", "This Quarter", "FY 2025-26", "All Time"]);
+  } else if (l.includes("employee") || l.includes("recipient") || l.includes("project head") || l.includes("site supervisor")) {
+    pushAll(["Girish • Project Head", "Suresh Kumar • Site Supervisor", "Ramesh • Delivery Executive", "Karthik Sharma • Accountant", "Harish • Driver"]);
+  } else if (l.includes("project") || l.includes("linked task")) {
+    pushAll(["Sindhuja Towers", "Amma Venture", "Dhanashree Enclave", "Green Valley Villas", "ABC Tower Project"]);
+  } else if (l.includes("vendor type")) {
+    pushAll(["Unregistered Vendor", "Registered Vendor"]);
+  } else if (l.includes("vendor") || l.includes("linked indent")) {
+    pushAll(["Sri Sai Traders (registered)", "Balaji Steel Corporation (registered)", "Ravi Electricals (registered)", "Unregistered Vendor"]);
+  } else if (l.includes("contractor")) {
+    pushAll(["Ravi Electricals", "Srinivas Contractors", "Sri Lakshmi Civil Works"]);
+  } else if (l.includes("client")) {
+    pushAll(["A. Sharma • Flat 501", "P. Reddy • Flat 302", "S. Verma • Flat 204"]);
+  } else if (l.includes("voucher type")) {
+    pushAll(["Expense Voucher", "Journal Voucher", "Receipt Voucher", "Payment Voucher"]);
+  } else if (l.includes("voucher") || l.includes("source transaction") || l.includes("source record")) {
+    pushAll(["IND-0245", "VCH-1042", "VCH-1043", "REC-1032", "PAY-0243"]);
+  } else if (l.includes("bank account") || l.includes("source account") || l.includes("receiving bank") || l.includes("cash source")) {
+    pushAll(["HDFC • •••• 8421", "SBI • •••• 3762", "MD Cash Holding", "Company Cash", "My Cash Holding"]);
+  } else if (l.includes("debit account") || l.includes("credit account")) {
+    pushAll(["Employee cash holding", "MD Cash", "HDFC • •••• 8421", "Vendor Payable", "Site Expense"]);
+  } else if (l.includes("ledger")) {
+    pushAll(["Vendor Payable", "Contractor Payable", "Client Receivable", "Cash Book", "HDFC Bank"]);
+  } else if (l.includes("payment status")) {
+    pushAll(["Paid • Online", "Paid • Cash", "Pay Later"]);
+  } else if (l.includes("payment mode") || l.includes("mode /")) {
+    pushAll(["Online • HDFC", "Online • SBI", "Cash", "Account Payee", "Cheque"]);
+  } else if (l.includes("instruction")) {
+    pushAll(["Pay supplier online", "Pay Cash", "Transfer to employee", "Transfer to HR"]);
+  } else if (l.includes("priority")) {
+    pushAll(["Urgent • Today, 5:00 PM", "Urgent", "Normal", "High", "Low"]);
+  } else if (l.includes("attendance status")) {
+    pushAll(["Present", "Absent", "Half Day", "On Leave"]);
+  } else if (l.includes("quantity verification")) {
+    pushAll(["Quantities Correct", "Quantities Incorrect (Shortage)", "Damaged Material"]);
+  } else if (l.includes("receipt status")) {
+    pushAll(["Material Received • Quantities Correct", "Material Received • Quantities Incorrect", "Partial Delivery"]);
+  } else if (l === "status") {
+    pushAll(["Completed", "In Progress", "Postponed", "Pending"]);
+  } else if (l.includes("purpose")) {
+    pushAll(["Projects", "Personal", "Salaries", "Office Administration"]);
+  } else if (l.includes("designation")) {
+    pushAll(["Site Engineer • Engineering", "Site Supervisor • Operations", "Accountant • Finance", "Driver • Logistics"]);
+  } else if (l.includes("role / assigned project")) {
+    pushAll(["Site Supervisor • Sindhuja Towers", "Project Engineer • Amma Venture", "Delivery Executive • Head Office"]);
+  } else if (l.includes("category")) {
+    pushAll(["Material Procurement", "Material Supplier", "Electrical Supplier", "Civil Contractor", "Stationery", "Transport"]);
+  } else if (l.includes("date") || l.includes("deadline") || l.includes("completion")) {
+    pushAll(["Today, 5:00 PM", "21 Dec 2026", "22 Dec 2026", "23 Dec 2026", "24 Dec 2026", "30 Sep 2027"]);
+  }
+
+  return opts;
+}
+
 function isAllowedForMd2(label: string): boolean {
   const clean = label.toLowerCase().trim();
   return (
@@ -779,107 +843,11 @@ export default function DynamicScreenPage() {
                     }}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-[#08245B]"
                   >
-                    <option value={placeholder}>{placeholder}</option>
-                    {label.toLowerCase().includes("voucher type") && (
-                      <>
-                        <option value="Journal Voucher">Journal Voucher</option>
-                        <option value="Receipt Voucher">Receipt Voucher</option>
-                        <option value="Payment Voucher">Payment Voucher</option>
-                      </>
-                    )}
-                    {(label.toLowerCase().includes("date range") ||
-                      label.toLowerCase().includes("reporting period") ||
-                      label.toLowerCase() === "period") && (
-                      <>
-                        <option value="Last Month">Last Month</option>
-                        <option value="This Quarter">This Quarter</option>
-                        <option value="Last Quarter">Last Quarter</option>
-                        <option value="FY 2025-26">FY 2025-26</option>
-                        <option value="All Time">All Time</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("employee / month") && (
-                      <>
-                        <option value="Ramesh • December 2026">Ramesh • December 2026</option>
-                        <option value="Suresh • December 2026">Suresh • December 2026</option>
-                        <option value="Karthik • December 2026">Karthik • December 2026</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("designation") && (
-                      <>
-                        <option value="Site Engineer • Engineering">Site Engineer • Engineering</option>
-                        <option value="Site Supervisor • Operations">Site Supervisor • Operations</option>
-                        <option value="Accountant • Finance">Accountant • Finance</option>
-                        <option value="Driver • Logistics">Driver • Logistics</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("role / assigned project") && (
-                      <>
-                        <option value="Site Supervisor • Sindhuja Towers">Site Supervisor • Sindhuja Towers</option>
-                        <option value="Project Engineer • Amma Venture">Project Engineer • Amma Venture</option>
-                        <option value="Delivery Executive • Head Office">Delivery Executive • Head Office</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("joining date") && (
-                      <>
-                        <option value="21 Dec 2026">21 Dec 2026</option>
-                        <option value="01 Jan 2027">01 Jan 2027</option>
-                      </>
-                    )}
-                    {label.toLowerCase() === "category" && (
-                      <>
-                        <option value="Electrical Supplier">Electrical Supplier</option>
-                        <option value="Civil Contractor">Civil Contractor</option>
-                        <option value="Equipment Rental">Equipment Rental</option>
-                        <option value="Transport & Logistics">Transport &amp; Logistics</option>
-                      </>
-                    )}
-                    {label.toLowerCase() === "vendor" && (
-                      <>
-                        <option value="Balaji Steel Corporation">Balaji Steel Corporation (registered)</option>
-                        <option value="Ravi Electricals">Ravi Electricals (registered)</option>
-                        <option value="Unregistered Vendor">Unregistered Vendor</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("receipt status") && (
-                      <>
-                        <option value="Material Received • Quantities Incorrect">Material Received • Quantities Incorrect</option>
-                        <option value="Partial Delivery">Partial Delivery</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("project") && (
-                      <>
-                        <option value="Amma Venture">Amma Venture</option>
-                        <option value="Dhanashree Enclave">Dhanashree Enclave</option>
-                        <option value="Green Valley Villas">Green Valley Villas</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("payment status") && (
-                      <>
-                        <option value="Paid • Cash">Paid • Cash</option>
-                        <option value="Pay Later">Pay Later</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("client") && (
-                      <>
-                        <option value="P. Reddy • Flat 302">P. Reddy • Flat 302</option>
-                        <option value="S. Verma • Flat 204">S. Verma • Flat 204</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("payment date") && (
-                      <>
-                        <option value="22 Dec 2026">22 Dec 2026</option>
-                        <option value="23 Dec 2026">23 Dec 2026</option>
-                        <option value="24 Dec 2026">24 Dec 2026</option>
-                      </>
-                    )}
-                    {label.toLowerCase().includes("payment mode") && (
-                      <>
-                        <option value="Online • SBI">Online • SBI</option>
-                        <option value="Cash • MD Cash">Cash • MD Cash</option>
-                        <option value="Cheque • HDFC">Cheque • HDFC</option>
-                      </>
-                    )}
+                    {getSelectOptions(label, placeholder).map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
                   </select>
                 ) : (
                   <input
