@@ -54,9 +54,61 @@ const TILE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>>
   tasks: CheckCircle2,
 };
 
-function resolveTileTarget(role: string, label: string): string {
-  const roleScreens = getScreensForRole(role);
+function isAllowedForMd2(label: string): boolean {
   const clean = label.toLowerCase().trim();
+  return (
+    clean.startsWith("view ") ||
+    clean.startsWith("open ") ||
+    clean.startsWith("track ") ||
+    clean === "pdf" ||
+    clean === "excel" ||
+    clean === "csv" ||
+    clean === "edit profile" ||
+    clean === "change password" ||
+    clean === "logout" ||
+    clean === "sign out" ||
+    clean === "cancel" ||
+    clean === "close"
+  );
+}
+
+function resolveTileTarget(role: string, label: string, currentSlug?: string): string {
+  const roleScreens = getScreensForRole(role);
+  const clean = label.toLowerCase().trim().replace(/^(view|open|track)\s+/i, "");
+
+  if (clean === "project" || clean === "project details") {
+    const pd = roleScreens.find((s) => s.slug === "project-details");
+    if (pd) return `/workspace/${role}/${pd.slug}`;
+    return "/projects";
+  }
+  if (clean === "reports" || clean === "report") {
+    const rp = roleScreens.find((s) => s.slug === "reports");
+    if (rp) return `/workspace/${role}/${rp.slug}`;
+    return "/reports";
+  }
+  if (clean === "documents" || clean === "document") return "/documents";
+  if (clean === "progress") return "/projects";
+  if (clean === "site updates" || clean === "site update") return "/site-updates";
+  if (clean === "expenses" || clean === "expense") return "/finance";
+  if (clean === "materials" || clean === "material") return "/procurement/stock";
+  if (clean === "contractors" || clean === "contractor") return "/contractor/work-orders";
+  if (clean === "details") {
+    if (currentSlug === "project-details") return "/site-updates";
+    if (currentSlug === "approval-history") return "/approvals";
+    return "/projects";
+  }
+  if (clean === "evidence") return "/approvals";
+  if (
+    clean === "financial summary" ||
+    clean === "project expenses" ||
+    clean === "employee activity" ||
+    clean === "vendor dues" ||
+    clean === "client balances" ||
+    clean === "procurement"
+  ) {
+    return "/reports";
+  }
+
   const exact = roleScreens.find((s) => s.title.toLowerCase() === clean);
   if (exact) return `/workspace/${role}/${exact.slug}`;
   const partial = roleScreens.find(
@@ -83,6 +135,14 @@ export default function DynamicScreenPage() {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [toast, setToast] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [dateRange, setDateRange] = useState("This Month");
+  const [profileModal, setProfileModal] = useState<"edit" | "password" | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profileMobile, setProfileMobile] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [modalError, setModalError] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -131,18 +191,54 @@ export default function DynamicScreenPage() {
   const isReadOnlyMd2 = user.roleCode === "MD_2";
 
   const handleAction = async (actionLabel: string) => {
-    if (isReadOnlyMd2) {
+    const clean = actionLabel.toLowerCase().trim();
+
+    if (isReadOnlyMd2 && !isAllowedForMd2(actionLabel)) {
       setToast("Managing Director 2 has read-only access.");
       return;
     }
-    const clean = actionLabel.toLowerCase();
     if (clean === "cancel" || clean === "close") {
       router.back();
       return;
     }
+    if (clean === "logout" || clean === "sign out") {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/login");
+      return;
+    }
+    if (clean === "pdf") {
+      window.print();
+      setToast("Print / Save as PDF dialog opened.");
+      return;
+    }
+    if (clean === "excel" || clean === "csv") {
+      const link = document.createElement("a");
+      link.href = "/api/reports?type=financial&format=csv";
+      link.download = "rajavatar-financial-report.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setToast("Financial summary Excel (CSV) downloaded.");
+      return;
+    }
+    if (clean === "edit profile") {
+      setProfileName(user.name);
+      setProfileEmail(user.email);
+      setProfileMobile(user.mobile);
+      setModalError("");
+      setProfileModal("edit");
+      return;
+    }
+    if (clean === "change password") {
+      setCurrentPassword("");
+      setNewPassword("");
+      setModalError("");
+      setProfileModal("password");
+      return;
+    }
     // Navigate if it's a pure view/navigation button
     if (clean.startsWith("view ") || clean.startsWith("open ") || clean.startsWith("track ")) {
-      const target = resolveTileTarget(role, actionLabel.replace(/^(view|open|track)\s+/i, ""));
+      const target = resolveTileTarget(role, actionLabel, slug);
       router.push(target);
       return;
     }
@@ -334,12 +430,31 @@ export default function DynamicScreenPage() {
             ) {
               return null;
             }
+            const visibleBtns = Array.isArray(btns)
+              ? (isReadOnlyMd2 ? btns.filter(isAllowedForMd2) : btns)
+              : [];
+            const isDateRangeCard = String(title).toLowerCase().includes("select date range");
             return (
               <div key={idx} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-extrabold text-[#08245B] text-sm">{title}</div>
-                    {sub && <div className="text-xs text-slate-500 mt-0.5">{sub}</div>}
+                    {sub && !isDateRangeCard && <div className="text-xs text-slate-500 mt-0.5">{sub}</div>}
+                    {isDateRangeCard && (
+                      <select
+                        value={dateRange}
+                        onChange={(e) => {
+                          setDateRange(e.target.value);
+                          setToast(`Report period updated to ${e.target.value}.`);
+                        }}
+                        className="mt-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#08245B] bg-slate-50"
+                      >
+                        <option value="This Month">This Month</option>
+                        <option value="Last Month">Last Month</option>
+                        <option value="This Quarter">This Quarter</option>
+                        <option value="FY 2025-26">FY 2025-26</option>
+                      </select>
+                    )}
                   </div>
                   {badge && (
                     <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0755AD] text-[10px] font-bold shrink-0">
@@ -354,9 +469,9 @@ export default function DynamicScreenPage() {
                     ))}
                   </div>
                 )}
-                {Array.isArray(btns) && btns.length > 0 && !isReadOnlyMd2 && (
+                {visibleBtns.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {btns.map((b: string) => (
+                    {visibleBtns.map((b: string) => (
                       <button
                         type="button"
                         key={b}
@@ -433,12 +548,14 @@ export default function DynamicScreenPage() {
           }
 
           if (type === "actions") {
-            if (isReadOnlyMd2) return null;
             const btns = block[1] as string[];
+            const visibleBtns = isReadOnlyMd2 ? btns.filter(isAllowedForMd2) : btns;
+            if (visibleBtns.length === 0) return null;
             return (
-              <div key={idx} className={`grid gap-2.5 pt-2 ${btns.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-                {btns.map((b, bi) => {
-                  const isPrimary = bi === btns.length - 1;
+              <div key={idx} className={`grid gap-2.5 pt-2 ${visibleBtns.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+                {visibleBtns.map((b, bi) => {
+                  const isLogout = b.toLowerCase() === "logout" || b.toLowerCase() === "sign out";
+                  const isPrimary = bi === visibleBtns.length - 1;
                   return (
                     <button
                       type="button"
@@ -446,7 +563,9 @@ export default function DynamicScreenPage() {
                       disabled={submitting}
                       onClick={() => handleAction(b)}
                       className={`py-3 rounded-full text-sm font-bold cursor-pointer transition ${
-                        isPrimary
+                        isLogout
+                          ? "bg-rose-600 text-white shadow-md"
+                          : isPrimary
                           ? "bg-gradient-to-r from-[#FF9500] to-[#FF6B00] text-white shadow-md"
                           : "bg-white border border-slate-300 text-[#08245B]"
                       }`}
@@ -462,6 +581,130 @@ export default function DynamicScreenPage() {
           return null;
         })}
       </div>
+
+      {profileModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-extrabold text-[#08245B] text-base">
+                {profileModal === "edit" ? "Edit Profile" : "Change Password"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setProfileModal(null)}
+                className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {modalError}
+              </div>
+            )}
+
+            {profileModal === "edit" ? (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#08245B] mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#08245B] mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={profileEmail}
+                    onChange={(e) => setProfileEmail(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#08245B] mb-1">Mobile</label>
+                  <input
+                    type="tel"
+                    value={profileMobile}
+                    onChange={(e) => setProfileMobile(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#08245B] mb-1">Current Password</label>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Enter current password"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#08245B] mb-1">New Password</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setProfileModal(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-[#08245B] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={async () => {
+                  setSubmitting(true);
+                  setModalError("");
+                  try {
+                    const payload =
+                      profileModal === "edit"
+                        ? { name: profileName, email: profileEmail, mobile: profileMobile }
+                        : { currentPassword, newPassword };
+                    const res = await fetch("/api/auth/me", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                      setModalError(data.error || "Update failed");
+                    } else {
+                      if (data.user) setUser(data.user);
+                      setProfileModal(null);
+                      setToast(data.message || "Updated successfully.");
+                    }
+                  } catch {
+                    setModalError("Network error.");
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#FF9500] to-[#FF6B00] text-white text-xs font-bold cursor-pointer"
+              >
+                {submitting ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
