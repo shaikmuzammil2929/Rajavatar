@@ -17,6 +17,8 @@ import {
   Lock,
   X,
   Check,
+  FileText,
+  Wallet,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { formatINR } from "@/lib/format";
@@ -231,6 +233,92 @@ export default function MdDashboardPage() {
 
   return (
     <AppShell user={user} title="MD Dashboard" unreadCount={unreadNotifications} isHomeDashboard>
+      {user.roleCode === "MD_1" ? (
+        <div className="space-y-4 max-w-3xl mx-auto">
+          {/* MD 1 Hero Card matching PDF / reference */}
+          <div className="rounded-2xl bg-gradient-to-r from-[#08245B] via-[#0755AD] to-[#1E40AF] text-white p-4 sm:p-5 shadow-md">
+            <div className="text-xs text-sky-200 font-medium">Welcome back</div>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">Managing Director 1</h2>
+            <p className="text-xs text-sky-100 mt-1">Company-wide command &amp; approvals</p>
+          </div>
+
+          {/* 6 Glossy KPI Cards (3x2 grid) */}
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+            {topCards.map((card) => {
+              const IconComponent = card.icon;
+              const displayLabel = card.id === "spend" ? "Month Spend" : card.label;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => (card.id === "approvals" ? openApprovalsPopup() : setSelectedCard(card))}
+                  className={`relative overflow-hidden rounded-2xl p-3 sm:p-4 text-white text-left bg-gradient-to-br ${card.gradient} shadow-md ${card.shadow} cursor-pointer active:scale-95 transition flex flex-col justify-between min-h-[84px]`}
+                >
+                  <div className="flex items-start justify-between gap-1 w-full">
+                    <span className="text-[14px] min-[375px]:text-[16px] sm:text-xl font-extrabold tracking-tight whitespace-nowrap">
+                      {card.value}
+                    </span>
+                    <div className="p-1.5 bg-white/20 rounded-full border border-white/30 shrink-0">
+                      <IconComponent className="w-3.5 h-3.5 text-white" />
+                    </div>
+                  </div>
+                  <span className="mt-2 text-[10px] sm:text-xs font-semibold text-white/95 leading-tight w-full">
+                    {displayLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quick Actions (3x2 white rounded cards) */}
+          <div>
+            <h3 className="font-extrabold text-[#08245B] text-sm sm:text-base mb-2.5">Quick Actions</h3>
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+              {[
+                { label: "Direct Expense", href: "/workspace/MD1/direct-expense-entry", icon: FileText },
+                { label: "Transfer Funds", href: "/workspace/MD1/transfer-funds", icon: Wallet },
+                { label: "Client Receipt", href: "/workspace/MD1/record-client-payment", icon: FileText },
+                { label: "Contractor Pay", href: "/workspace/MD1/contractor-payments", icon: Wallet },
+                { label: "Salary Advance", href: "/workspace/MD1/salary-advance", icon: FileText },
+                { label: "Hand Loan", href: "/workspace/MD1/loan-hand-loan", icon: Wallet },
+              ].map((q) => {
+                const Icon = q.icon;
+                return (
+                  <Link
+                    key={q.label}
+                    href={q.href}
+                    className="bg-white rounded-2xl p-3 shadow-xs border border-slate-100 hover:border-[#0755AD] flex flex-col items-center justify-center text-center transition min-h-[78px]"
+                  >
+                    <Icon className="w-5 h-5 text-[#0755AD] mb-1.5" />
+                    <span className="text-[11px] sm:text-xs font-bold text-[#08245B] leading-tight">
+                      {q.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Cash & Bank Summary Card */}
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+            <div>
+              <div className="text-sm sm:text-base font-extrabold text-[#08245B]">
+                Cash &amp; Bank {formatINR(mdSummary.cashBalance + mdSummary.bankBalance, true)}
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">
+                Receivables {formatINR(mdSummary.receivables, true)} • Vendor dues {formatINR(mdSummary.payables, true)}
+              </div>
+            </div>
+            <Link
+              href="/workspace/MD1/finance"
+              className="block w-full text-center py-2.5 rounded-full bg-[#0755AD] hover:bg-[#08245B] text-white text-xs sm:text-sm font-bold transition"
+            >
+              View Finance
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* Hero Banner */}
       <div className="rounded-2xl bg-gradient-to-r from-[#08245B] via-[#0755AD] to-[#1E40AF] text-white p-4 sm:p-5 shadow-lg mb-4 relative overflow-hidden">
         <div className="absolute -right-8 -top-8 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none" />
@@ -418,6 +506,8 @@ export default function MdDashboardPage() {
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* KPI Card Interactive Popup Modal */}
       {selectedCard && (

@@ -76,6 +76,15 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   const roleScreens = getScreensForRole(role);
   const clean = label.toLowerCase().trim().replace(/^(view|open|track)\s+/i, "");
 
+  if (clean === "assign new task" || (clean === "reassign" && currentSlug === "assign-tasks")) {
+    return `/workspace/${role}/assign-new-task`;
+  }
+  if (clean === "task" && currentSlug === "assign-tasks") return "/tasks";
+  if (clean === "updates" && currentSlug === "assign-tasks") return "/tasks";
+  if ((clean === "view" || clean === "indent details") && currentSlug === "approvals" && role === "MD1") {
+    return `/workspace/${role}/indent-details`;
+  }
+  if (clean === "attachment" && currentSlug === "indent-details") return "/documents";
   if (clean === "record client payment" || clean === "record receipt" || clean === "client receipt" || (clean === "record payment" && currentSlug === "client-ledger")) {
     const rcp = roleScreens.find((s) => s.slug === "record-client-payment" || s.slug === "record-client-receipt");
     if (rcp) return `/workspace/${role}/${rcp.slug}`;
@@ -323,6 +332,8 @@ export default function DynamicScreenPage() {
       return;
     }
     if (
+      clean === "assign new task" ||
+      clean === "reassign" ||
       clean === "create voucher" ||
       clean === "prepare voucher" ||
       clean === "prepare receipt" ||
@@ -372,7 +383,7 @@ export default function DynamicScreenPage() {
       return;
     }
     // Navigate if it's a pure view/navigation button
-    if (clean.startsWith("view ") || clean.startsWith("open ") || clean.startsWith("track ")) {
+    if (clean === "view" || clean.startsWith("view ") || clean.startsWith("open ") || clean.startsWith("track ")) {
       const target = resolveTileTarget(role, actionLabel, slug);
       router.push(target);
       return;
@@ -755,7 +766,7 @@ export default function DynamicScreenPage() {
             const visibleBtns = isReadOnlyMd2 ? btns.filter(isAllowedForMd2) : btns;
             if (visibleBtns.length === 0) return null;
             return (
-              <div key={idx} className={`grid gap-2.5 pt-2 ${visibleBtns.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+              <div key={idx} className={`grid gap-2.5 pt-2 ${visibleBtns.length === 3 ? "grid-cols-3" : visibleBtns.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                 {visibleBtns.map((b, bi) => {
                   const isLogout = b.toLowerCase() === "logout" || b.toLowerCase() === "sign out";
                   const isPrimary = bi === visibleBtns.length - 1;
