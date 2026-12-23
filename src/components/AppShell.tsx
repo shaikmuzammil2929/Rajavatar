@@ -24,6 +24,13 @@ import {
   PlusSquare,
   Landmark,
   Eye,
+  User,
+  FileText,
+  BookOpen,
+  CalendarCheck,
+  IndianRupee,
+  MapPin,
+  Package,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import type { AuthenticatedUser } from "@/lib/auth";
@@ -36,6 +43,78 @@ interface AppShellProps {
   unreadCount?: number;
   children: React.ReactNode;
   isHomeDashboard?: boolean;
+}
+
+function getRoleBottomNav(user: AuthenticatedUser) {
+  switch (user.roleCode) {
+    case "MD_1":
+      return [
+        { label: "Home", href: "/dashboard/md", icon: Home },
+        { label: "Assign Tasks", href: "/tasks/assign", icon: PlusSquare },
+        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
+        { label: "Projects", href: "/projects", icon: Building2 },
+        { label: "Finance", href: "/finance", icon: Landmark },
+        { label: "Vendors", href: "/procurement/vendors", icon: Users },
+      ];
+    case "MD_2":
+      return [
+        { label: "Home", href: "/dashboard/md", icon: Home },
+        { label: "Projects", href: "/workspace/MD2/projects", icon: Building2 },
+        { label: "Finance", href: "/workspace/MD2/finance", icon: Landmark },
+        { label: "Reports", href: "/workspace/MD2/reports", icon: FileBarChart },
+        { label: "Profile", href: "/workspace/MD2/profile", icon: User },
+      ];
+    case "ACCOUNTANT":
+    case "ACCOUNTS_MANAGER":
+      return [
+        { label: "Home", href: "/dashboard/accountant", icon: Home },
+        { label: "Vouchers", href: "/workspace/ACC/vouchers", icon: FileText },
+        { label: "Ledgers", href: "/workspace/ACC/ledger", icon: BookOpen },
+        { label: "Banking", href: "/workspace/ACC/bank-cash", icon: Landmark },
+        { label: "Reports", href: "/workspace/ACC/reports", icon: FileBarChart },
+      ];
+    case "PROJECT_HEAD":
+    case "PROJECT_ENGINEER":
+      return [
+        { label: "Home", href: "/dashboard/project-head", icon: Home },
+        { label: "Projects", href: "/workspace/PH/my-projects", icon: Building2 },
+        { label: "Indents", href: "/workspace/PH/material-indents", icon: ShoppingCart },
+        { label: "Tasks", href: "/workspace/PH/assigned-tasks", icon: CheckSquare },
+        { label: "Payments", href: "/workspace/PH/contractor-payment-request", icon: Wallet },
+      ];
+    case "SITE_SUPERVISOR":
+      return [
+        { label: "Home", href: "/dashboard/site-supervisor", icon: Home },
+        { label: "My Site", href: "/workspace/SS/my-site", icon: MapPin },
+        { label: "Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Materials", href: "/workspace/SS/incoming-materials", icon: Package },
+        { label: "Payments", href: "/workspace/SS/payment-requests", icon: Wallet },
+      ];
+    case "DELIVERY_EXEC":
+    case "PROCUREMENT_EXEC":
+      return [
+        { label: "Home", href: "/dashboard/delivery", icon: Home },
+        { label: "Indents", href: "/workspace/DE/assigned-indents", icon: FileText },
+        { label: "Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Dispatch", href: "/workspace/DE/dispatch-material", icon: Truck },
+        { label: "My Cash", href: "/workspace/DE/my-cash-holding", icon: Wallet },
+      ];
+    case "HR_ADMIN":
+      return [
+        { label: "Home", href: "/dashboard/hr", icon: Home },
+        { label: "Employees", href: "/workspace/HR/employees", icon: Users },
+        { label: "Attendance", href: "/workspace/HR/attendance", icon: CalendarCheck },
+        { label: "Payroll", href: "/workspace/HR/payroll", icon: IndianRupee },
+        { label: "Expenses", href: "/workspace/HR/office-expense-request", icon: Wallet },
+      ];
+    default:
+      return [
+        { label: "Home", href: user.roleDef.defaultRoute, icon: Home },
+        { label: "Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
+        { label: "Expenses", href: "/finance", icon: Wallet },
+      ];
+  }
 }
 
 export function AppShell({
@@ -57,27 +136,11 @@ export function AppShell({
     router.refresh();
   };
 
-  // MD 1 & MD 2 use 6-button nav: Home, Add Task, Approvals, Projects, Finance, Vendors
-  // Delivery Executive & non-MD roles use 4-button nav: Home, Tasks, Approvals, Expenses
-  const bottomNavItems = user.roleDef.isMd
-    ? [
-        { label: "Home", href: "/dashboard/md", icon: Home },
-        { label: "Add Task", href: "/tasks/assign", icon: PlusSquare },
-        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
-        { label: "Projects", href: "/projects", icon: Building2 },
-        { label: "Finance", href: "/finance", icon: Landmark },
-        { label: "Vendors", href: "/procurement/vendors", icon: Users },
-      ]
-    : [
-        { label: "Home", href: user.roleDef.defaultRoute, icon: Home },
-        { label: "Tasks", href: "/tasks", icon: CheckSquare },
-        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
-        { label: "Expenses", href: "/finance", icon: Wallet },
-      ];
+  const bottomNavItems = getRoleBottomNav(user);
 
   const desktopLinks = [
     { label: "Home Dashboard", href: user.roleDef.defaultRoute, icon: Home, show: true },
-    { label: user.roleDef.isMd ? "Add Task" : "Tasks", href: user.roleDef.isMd ? "/tasks/assign" : "/tasks", icon: user.roleDef.isMd ? PlusSquare : CheckSquare, show: true },
+    { label: user.roleDef.isMd ? "Assign Tasks" : "Tasks", href: user.roleDef.isMd ? "/tasks/assign" : "/tasks", icon: user.roleDef.isMd ? PlusSquare : CheckSquare, show: user.roleCode !== "MD_2" },
     { label: "Approvals", href: "/approvals", icon: ClipboardCheck, show: true },
     { label: "Projects", href: "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
     { label: user.roleDef.isMd ? "Finance" : "Expenses & Finance", href: "/finance", icon: Landmark, show: true },
@@ -282,17 +345,19 @@ export function AppShell({
           {children}
         </main>
 
-        {/* Mobile Sticky Bottom Navigation */}
+        {/* Role-Specific Mobile Sticky Bottom Navigation matching PDF */}
         <nav
           aria-label="Mobile Bottom Navigation"
           className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(8,36,91,0.08)] safe-bottom"
         >
-          <div className={`grid ${bottomNavItems.length === 6 ? "grid-cols-6" : "grid-cols-4"} h-16`}>
+          <div
+            className="grid h-16"
+            style={{ gridTemplateColumns: `repeat(${bottomNavItems.length}, minmax(0, 1fr))` }}
+          >
             {bottomNavItems.map((item) => {
               const Icon = item.icon;
               const active =
                 pathname === item.href ||
-                (item.href === "/dashboard/md" && pathname.startsWith("/dashboard")) ||
                 (item.href === user.roleDef.defaultRoute && pathname.startsWith("/dashboard")) ||
                 (item.href !== "/" && !item.href.startsWith("/dashboard") && pathname.startsWith(item.href + "/"));
               return (

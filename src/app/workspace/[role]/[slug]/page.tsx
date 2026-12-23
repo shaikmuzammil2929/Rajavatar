@@ -174,7 +174,12 @@ export default function DynamicScreenPage() {
   };
 
   return (
-    <AppShell user={user} title={screen.title} backHref="/workspace">
+    <AppShell
+      user={user}
+      title={screen.title}
+      backHref={user.roleDef.defaultRoute}
+      isHomeDashboard={screen.home}
+    >
       {toast && (
         <div className="mb-3 p-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-between">
           <span>{toast}</span>
@@ -219,21 +224,33 @@ export default function DynamicScreenPage() {
 
           if (type === "metric") {
             const items = block[1] as [string, string, string][];
+            const GRADS = [
+              "from-blue-600 via-blue-500 to-cyan-400",
+              "from-emerald-600 via-green-500 to-teal-400",
+              "from-indigo-600 via-purple-500 to-violet-400",
+              "from-amber-500 via-orange-500 to-yellow-400",
+              "from-cyan-600 via-sky-500 to-blue-400",
+              "from-rose-600 via-pink-500 to-fuchsia-400",
+            ];
             return (
-              <div key={idx} className="grid grid-cols-3 gap-2.5">
+              <div key={idx} className="grid grid-cols-3 gap-2 sm:gap-3">
                 {items.map(([val, lbl, iconKey], i) => {
                   const Icon = TILE_ICON_MAP[iconKey] || Building2;
                   return (
                     <Link
                       key={i}
                       href={resolveTileTarget(role, lbl)}
-                      className="bg-white rounded-2xl p-3 shadow-xs border border-slate-100 hover:border-[#0755AD] transition"
+                      className={`rounded-2xl p-2.5 sm:p-3.5 text-white bg-gradient-to-br ${GRADS[i % GRADS.length]} shadow-md hover:scale-[1.02] active:scale-95 transition flex flex-col justify-between min-h-[82px]`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-base sm:text-lg font-extrabold text-[#08245B] truncate">{val}</span>
-                        <Icon className="w-4 h-4 text-[#0755AD] shrink-0" />
+                      <div className="flex items-start justify-between gap-1">
+                        <span className="text-[13px] min-[375px]:text-[15px] sm:text-lg font-extrabold whitespace-nowrap">
+                          {val}
+                        </span>
+                        <div className="p-1 bg-white/20 rounded-lg shrink-0">
+                          <Icon className="w-3.5 h-3.5 text-white" />
+                        </div>
                       </div>
-                      <div className="text-[10px] font-semibold text-slate-500 mt-1 truncate">{lbl}</div>
+                      <div className="text-[10px] font-semibold text-white/95 mt-1.5 leading-tight">{lbl}</div>
                     </Link>
                   );
                 })}
