@@ -76,6 +76,18 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   const roleScreens = getScreensForRole(role);
   const clean = label.toLowerCase().trim().replace(/^(view|open|track)\s+/i, "");
 
+  if (clean === "record client payment" || clean === "record receipt" || clean === "client receipt") {
+    const rcp = roleScreens.find((s) => s.slug === "record-client-payment" || s.slug === "record-client-receipt");
+    if (rcp) return `/workspace/${role}/${rcp.slug}`;
+  }
+  if (clean === "client receipts") {
+    const crs = roleScreens.find((s) => s.slug === "client-receipts" || s.slug === "receipts");
+    if (crs) return `/workspace/${role}/${crs.slug}`;
+  }
+  if (clean === "add cost") {
+    const ac = roleScreens.find((s) => s.slug === "add-additional-cost");
+    if (ac) return `/workspace/${role}/${ac.slug}`;
+  }
   if (clean === "raise indent" || clean === "raise new indent" || clean === "raise material indent") {
     const ri = roleScreens.find((s) => s.slug === "raise-material-indent");
     if (ri) return `/workspace/${role}/${ri.slug}`;
@@ -308,7 +320,10 @@ export default function DynamicScreenPage() {
       clean === "report discrepancy" ||
       clean === "request payment" ||
       clean === "update work" ||
-      clean === "update"
+      clean === "update" ||
+      clean === "record client payment" ||
+      clean === "record receipt" ||
+      clean === "add cost"
     ) {
       router.push(resolveTileTarget(role, actionLabel, slug));
       return;
@@ -680,6 +695,26 @@ export default function DynamicScreenPage() {
                       <>
                         <option value="Paid • Cash">Paid • Cash</option>
                         <option value="Pay Later">Pay Later</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("client") && (
+                      <>
+                        <option value="P. Reddy • Flat 302">P. Reddy • Flat 302</option>
+                        <option value="S. Verma • Flat 204">S. Verma • Flat 204</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("payment date") && (
+                      <>
+                        <option value="22 Dec 2026">22 Dec 2026</option>
+                        <option value="23 Dec 2026">23 Dec 2026</option>
+                        <option value="24 Dec 2026">24 Dec 2026</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("payment mode") && (
+                      <>
+                        <option value="Online • SBI">Online • SBI</option>
+                        <option value="Cash • MD Cash">Cash • MD Cash</option>
+                        <option value="Cheque • HDFC">Cheque • HDFC</option>
                       </>
                     )}
                   </select>
