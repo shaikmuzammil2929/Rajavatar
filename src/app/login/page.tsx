@@ -81,9 +81,6 @@ export default function LoginPage() {
     "DELIVERY_EXEC",
     "SITE_SUPERVISOR",
     "HR_ADMIN",
-    "SALES_EXEC",
-    "MARKETING_EXEC",
-    "OFFICE_ASSISTANT",
   ];
 
   const filteredRoles = ROLES.filter(
@@ -359,7 +356,7 @@ export default function LoginPage() {
             <div className="bg-gradient-to-r from-[#08245B] to-[#0755AD] text-white px-5 py-4 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold">Select User Role</h2>
-                <p className="text-xs text-sky-200">10 Enterprise Roles • Rajavatar Business 360</p>
+                <p className="text-xs text-sky-200">7 Enterprise Roles • Rajavatar Business 360</p>
               </div>
               <button
                 type="button"
