@@ -3,6 +3,14 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  ClipboardCheck,
+  Building2,
+  ShoppingCart,
+  FileText,
+  CheckSquare,
+  Wallet,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { getStatusBadgeClass, humanizeStatus } from "@/lib/format";
 
@@ -53,23 +61,50 @@ export default function SiteSupervisorDashboard() {
         ))}
       </div>
 
-      {/* Site Supervisor Quick Actions from PDF */}
-      <div className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 mb-4">
-        <div className="text-xs font-extrabold text-[#08245B] mb-2.5">Quick Actions</div>
-        <div className="grid grid-cols-3 gap-2 text-center">
+      {/* Site Supervisor Quick Actions from PDF / image copy 42 */}
+      <div className="mb-4">
+        <div className="text-sm font-extrabold text-[#08245B] mb-2.5">Quick Actions</div>
+        <div className="grid grid-cols-3 gap-2.5 text-center">
           {[
-            { label: "Confirm Receipt", href: "/workspace/SS/material-receipt-verification" },
-            { label: "Site Update", href: "/workspace/SS/daily-site-update" },
-            { label: "Raise Indent", href: "/workspace/SS/raise-material-indent" },
-            { label: "Discrepancy", href: "/workspace/SS/report-quantity-discrepancy" },
-            { label: "Incoming", href: "/workspace/SS/incoming-materials" },
-            { label: "Request Pay", href: "/workspace/SS/payment-requests" },
-          ].map((q) => (
-            <Link key={q.label} href={q.href} className="p-2.5 rounded-xl bg-[#EFF6FF] hover:bg-[#0755AD] hover:text-white text-[#08245B] text-[11px] font-bold transition">
-              {q.label}
-            </Link>
-          ))}
+            { label: "Confirm Material", href: "/workspace/SS/material-receipt-verification", icon: ClipboardCheck },
+            { label: "Site Update", href: "/workspace/SS/daily-site-update", icon: Building2 },
+            { label: "Raise Indent", href: "/workspace/SS/raise-material-indent", icon: ShoppingCart },
+            { label: "Report Issue", href: "/workspace/SS/report-quantity-discrepancy", icon: FileText },
+            { label: "Update Task", href: "/tasks", icon: CheckSquare },
+            { label: "Request Payment", href: "/workspace/SS/payment-requests", icon: Wallet },
+          ].map((q) => {
+            const Icon = q.icon;
+            return (
+              <Link
+                key={q.label}
+                href={q.href}
+                className="bg-white rounded-2xl p-3 shadow-xs border border-slate-100 hover:border-[#0755AD] flex flex-col items-center justify-center transition min-h-[80px]"
+              >
+                <div className="w-8 h-8 rounded-xl bg-sky-50 text-[#0755AD] flex items-center justify-center mb-1.5">
+                  <Icon className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-bold text-[#08245B] leading-tight">{q.label}</span>
+              </Link>
+            );
+          })}
         </div>
+      </div>
+
+      {/* Incoming Material Dispatched Card */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-4 space-y-2.5">
+        <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0755AD] text-[10px] font-bold">
+          Dispatched
+        </span>
+        <div>
+          <div className="font-extrabold text-[#08245B] text-sm">Incoming • Cement 100 bags</div>
+          <div className="text-xs text-slate-500 mt-0.5">IND-0245 • ETA today</div>
+        </div>
+        <Link
+          href="/workspace/SS/material-receipt-verification"
+          className="block w-full text-center py-2.5 rounded-full bg-[#0755AD] hover:bg-[#08245B] text-white text-xs font-bold transition"
+        >
+          Verify Receipt
+        </Link>
       </div>
 
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">

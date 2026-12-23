@@ -76,6 +76,43 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   const roleScreens = getScreensForRole(role);
   const clean = label.toLowerCase().trim().replace(/^(view|open|track)\s+/i, "");
 
+  if (clean === "raise indent" || clean === "raise new indent" || clean === "raise material indent") {
+    const ri = roleScreens.find((s) => s.slug === "raise-material-indent");
+    if (ri) return `/workspace/${role}/${ri.slug}`;
+  }
+  if (clean === "unregistered vendor") {
+    const uv = roleScreens.find((s) => s.slug === "unregistered-vendor");
+    if (uv) return `/workspace/${role}/${uv.slug}`;
+  }
+  if (clean === "track indent" || clean === "track status" || clean === "dispatch") {
+    const it = roleScreens.find((s) => s.slug === "indent-tracking");
+    if (it) return `/workspace/${role}/${it.slug}`;
+  }
+  if (clean === "confirm materials" || clean === "confirm receipt" || clean === "verify receipt") {
+    const vr = roleScreens.find((s) => s.slug === "verify-material-receipt" || s.slug === "material-receipt-verification");
+    if (vr) return `/workspace/${role}/${vr.slug}`;
+  }
+  if (clean === "issue" || clean === "report discrepancy") {
+    const rd = roleScreens.find((s) => s.slug === "report-quantity-discrepancy" || s.slug === "material-receipt");
+    if (rd) return `/workspace/${role}/${rd.slug}`;
+  }
+  if (clean === "request payment" || clean === "contractor request") {
+    const cp = roleScreens.find((s) => s.slug === "contractor-payment-request" || s.slug === "payment-requests");
+    if (cp) return `/workspace/${role}/${cp.slug}`;
+  }
+  if (clean === "update work" || clean === "update project" || (clean === "update" && currentSlug === "my-projects")) {
+    const up = roleScreens.find((s) => s.slug === "update-project-progress");
+    if (up) return `/workspace/${role}/${up.slug}`;
+  }
+  if (clean === "contractor" || clean === "agreement") {
+    const ct = roleScreens.find((s) => s.slug === "contractors");
+    if (ct) return `/workspace/${role}/${ct.slug}`;
+  }
+  if (clean === "project" && role === "PH") {
+    const pw = roleScreens.find((s) => s.slug === "project-workspace");
+    if (pw) return `/workspace/${role}/${pw.slug}`;
+  }
+
   if (clean === "create voucher" || clean === "prepare voucher") {
     const cv = roleScreens.find((s) => s.slug === "create-voucher");
     if (cv) return `/workspace/${role}/${cv.slug}`;
@@ -257,7 +294,22 @@ export default function DynamicScreenPage() {
       setToast("Print / Save as PDF dialog opened.");
       return;
     }
-    if (clean === "create voucher" || clean === "prepare voucher" || clean === "prepare receipt" || clean === "update records" || clean === "update ledger") {
+    if (
+      clean === "create voucher" ||
+      clean === "prepare voucher" ||
+      clean === "prepare receipt" ||
+      clean === "update records" ||
+      clean === "update ledger" ||
+      clean === "raise new indent" ||
+      clean === "track status" ||
+      clean === "track indent" ||
+      clean === "verify receipt" ||
+      clean === "confirm receipt" ||
+      clean === "report discrepancy" ||
+      clean === "request payment" ||
+      clean === "update work" ||
+      clean === "update"
+    ) {
       router.push(resolveTileTarget(role, actionLabel, slug));
       return;
     }
@@ -587,7 +639,13 @@ export default function DynamicScreenPage() {
                   <select
                     disabled={isReadOnlyMd2}
                     value={fields[label] ?? placeholder}
-                    onChange={(e) => setFields((prev) => ({ ...prev, [label]: e.target.value }))}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFields((prev) => ({ ...prev, [label]: val }));
+                      if (slug === "raise-material-indent" && label.toLowerCase() === "vendor" && val === "Unregistered Vendor") {
+                        router.push(`/workspace/${role}/unregistered-vendor`);
+                      }
+                    }}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-[#08245B]"
                   >
                     <option value={placeholder}>{placeholder}</option>
@@ -596,6 +654,19 @@ export default function DynamicScreenPage() {
                         <option value="Journal Voucher">Journal Voucher</option>
                         <option value="Receipt Voucher">Receipt Voucher</option>
                         <option value="Payment Voucher">Payment Voucher</option>
+                      </>
+                    )}
+                    {label.toLowerCase() === "vendor" && (
+                      <>
+                        <option value="Balaji Steel Corporation">Balaji Steel Corporation (registered)</option>
+                        <option value="Ravi Electricals">Ravi Electricals (registered)</option>
+                        <option value="Unregistered Vendor">Unregistered Vendor</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("receipt status") && (
+                      <>
+                        <option value="Material Received • Quantities Incorrect">Material Received • Quantities Incorrect</option>
+                        <option value="Partial Delivery">Partial Delivery</option>
                       </>
                     )}
                     {label.toLowerCase().includes("project") && (
