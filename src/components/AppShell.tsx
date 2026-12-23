@@ -266,7 +266,7 @@ export function AppShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-[100dvh] w-full max-w-full overflow-x-clip">
+      <div className="flex-1 min-w-0 lg:pl-64 flex flex-col min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip">
         {/* Sticky Top Header */}
         <header
           className="sticky top-0 z-30 bg-gradient-to-r from-[#08245B] to-[#0755AD] text-white shadow-md"
@@ -340,14 +340,15 @@ export function AppShell({
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-8 animate-fade-in touch-pan-y">
+        <main className="flex-1 min-w-0 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-8 animate-fade-in touch-pan-y overflow-x-clip">
           {children}
         </main>
 
         {/* Role-Specific Mobile Sticky Bottom Navigation matching PDF */}
         <nav
           aria-label="Mobile Bottom Navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(8,36,91,0.08)] safe-bottom"
+          className="lg:hidden fixed bottom-0 inset-x-0 w-full max-w-[100vw] z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(8,36,91,0.08)] safe-bottom"
+          style={{ transform: "translateZ(0)" }}
         >
           <div
             className="grid h-16"

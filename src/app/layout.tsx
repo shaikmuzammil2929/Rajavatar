@@ -9,7 +9,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: "#08245B",
 };
@@ -20,8 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-[#EAF6FF] text-slate-900 antialiased">
+    <html lang="en" className="overflow-x-clip">
+      <body className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip bg-[#EAF6FF] text-slate-900 antialiased">
         {children}
       </body>
     </html>
