@@ -163,7 +163,7 @@ export function AppShell({
   const isMd2Viewer = user.roleCode === "MD_2";
 
   return (
-    <div className="min-h-[100dvh] w-full max-w-full flex bg-[#EAF6FF] overflow-x-clip">
+    <div className="h-[100dvh] w-full max-w-[100vw] flex bg-[#EAF6FF] overflow-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-gradient-to-b from-[#08245B] via-[#08245B] to-[#0755AD] text-white shadow-xl z-40">
         <div className="p-4 border-b border-white/10 flex items-center justify-between">
@@ -266,11 +266,10 @@ export function AppShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 lg:pl-64 flex flex-col min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip">
-        {/* Sticky Top Header */}
+      <div className="flex-1 min-w-0 lg:pl-64 flex flex-col h-[100dvh] w-full max-w-[100vw] overflow-hidden">
+        {/* Fixed Top Header (flex-locked, zero scroll jitter) */}
         <header
-          className="sticky top-0 z-30 bg-gradient-to-r from-[#08245B] to-[#0755AD] text-white shadow-md"
-          style={{ transform: "translateZ(0)" }}
+          className="shrink-0 z-30 bg-gradient-to-r from-[#08245B] to-[#0755AD] text-white shadow-md"
         >
           <div className="flex items-center justify-between px-3 sm:px-6 h-14">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -339,16 +338,17 @@ export function AppShell({
           </div>
         </header>
 
-        {/* Page Body */}
-        <main className="flex-1 min-w-0 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 lg:pb-8 animate-fade-in touch-pan-y overflow-x-clip">
-          {children}
+        {/* Page Body (smooth internal scroll between locked header & footer) */}
+        <main className="flex-1 min-h-0 min-w-0 w-full overflow-y-auto overflow-x-clip overscroll-y-contain touch-pan-y">
+          <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-6 lg:pb-8 animate-fade-in">
+            {children}
+          </div>
         </main>
 
-        {/* Role-Specific Mobile Sticky Bottom Navigation matching PDF */}
+        {/* Role-Specific Mobile Bottom Navigation (flex-locked at bottom, zero scroll jitter) */}
         <nav
           aria-label="Mobile Bottom Navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 w-full max-w-[100vw] z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(8,36,91,0.08)] safe-bottom"
-          style={{ transform: "translateZ(0)" }}
+          className="lg:hidden shrink-0 w-full max-w-[100vw] z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(8,36,91,0.08)] safe-bottom"
         >
           <div
             className="grid h-16"
