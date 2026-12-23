@@ -68,10 +68,9 @@ function getRoleBottomNav(user: AuthenticatedUser) {
     case "ACCOUNTS_MANAGER":
       return [
         { label: "Home", href: "/dashboard/accountant", icon: Home },
-        { label: "Vouchers", href: "/workspace/ACC/vouchers", icon: FileText },
-        { label: "Ledgers", href: "/workspace/ACC/ledger", icon: BookOpen },
-        { label: "Banking", href: "/workspace/ACC/bank-cash", icon: Landmark },
-        { label: "Reports", href: "/workspace/ACC/reports", icon: FileBarChart },
+        { label: "Tasks", href: "/workspace/ACC/accounting-tasks", icon: CheckSquare },
+        { label: "Approvals", href: "/workspace/ACC/approvals", icon: ClipboardCheck },
+        { label: "Expenses", href: "/workspace/ACC/expenditure", icon: FileText },
       ];
     case "PROJECT_HEAD":
     case "PROJECT_ENGINEER":

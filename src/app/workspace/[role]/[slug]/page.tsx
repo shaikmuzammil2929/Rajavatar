@@ -76,6 +76,45 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   const roleScreens = getScreensForRole(role);
   const clean = label.toLowerCase().trim().replace(/^(view|open|track)\s+/i, "");
 
+  if (clean === "create voucher" || clean === "prepare voucher") {
+    const cv = roleScreens.find((s) => s.slug === "create-voucher");
+    if (cv) return `/workspace/${role}/${cv.slug}`;
+    return "/finance/vouchers";
+  }
+  if (clean === "voucher" || clean === "voucher detail") {
+    const vd = roleScreens.find((s) => s.slug === "voucher-detail");
+    if (vd) return `/workspace/${role}/${vd.slug}`;
+    return "/finance/vouchers";
+  }
+  if (clean === "dashboard" || clean === "accounts dashboard") {
+    const ad = roleScreens.find((s) => s.slug === "accounts-dashboard");
+    if (ad) return `/workspace/${role}/${ad.slug}`;
+  }
+  if (clean === "prepare receipt" || clean === "record receipt") {
+    const rr = roleScreens.find((s) => s.slug === "record-client-receipt");
+    if (rr) return `/workspace/${role}/${rr.slug}`;
+  }
+  if (clean === "import statement") {
+    const ib = roleScreens.find((s) => s.slug === "import-bank-statement");
+    if (ib) return `/workspace/${role}/${ib.slug}`;
+  }
+  if (clean === "update ledger") {
+    const lg = roleScreens.find((s) => s.slug === "ledger");
+    if (lg) return `/workspace/${role}/${lg.slug}`;
+  }
+  if (clean === "update records") {
+    const ur = roleScreens.find((s) => s.slug === "update-payment-records");
+    if (ur) return `/workspace/${role}/${ur.slug}`;
+  }
+  if (clean === "reconciliation" || clean === "bank reconciliation") {
+    const br = roleScreens.find((s) => s.slug === "bank-reconciliation");
+    if (br) return `/workspace/${role}/${br.slug}`;
+  }
+  if (clean === "statement") {
+    const il = roleScreens.find((s) => s.slug === "individual-ledger");
+    if (il) return `/workspace/${role}/${il.slug}`;
+  }
+
   if (clean === "project" || clean === "project details") {
     const pd = roleScreens.find((s) => s.slug === "project-details");
     if (pd) return `/workspace/${role}/${pd.slug}`;
@@ -89,10 +128,17 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
   if (clean === "documents" || clean === "document") return "/documents";
   if (clean === "progress") return "/projects";
   if (clean === "site updates" || clean === "site update") return "/site-updates";
-  if (clean === "expenses" || clean === "expense") return "/finance";
+  if (clean === "expenses" || clean === "expense") {
+    const ex = roleScreens.find((s) => s.slug === "expenditure");
+    if (ex) return `/workspace/${role}/${ex.slug}`;
+    return "/finance";
+  }
   if (clean === "materials" || clean === "material") return "/procurement/stock";
   if (clean === "contractors" || clean === "contractor") return "/contractor/work-orders";
   if (clean === "details") {
+    if (role === "ACC" && (currentSlug === "vouchers" || currentSlug === "approvals")) {
+      return `/workspace/${role}/voucher-detail`;
+    }
     if (currentSlug === "project-details") return "/site-updates";
     if (currentSlug === "approval-history") return "/approvals";
     return "/projects";
@@ -206,9 +252,13 @@ export default function DynamicScreenPage() {
       router.push("/login");
       return;
     }
-    if (clean === "pdf") {
+    if (clean === "pdf" || clean === "print voucher" || clean === "print receipt" || clean === "print") {
       window.print();
       setToast("Print / Save as PDF dialog opened.");
+      return;
+    }
+    if (clean === "create voucher" || clean === "prepare voucher" || clean === "prepare receipt" || clean === "update records" || clean === "update ledger") {
+      router.push(resolveTileTarget(role, actionLabel, slug));
       return;
     }
     if (clean === "excel" || clean === "csv") {
@@ -533,6 +583,35 @@ export default function DynamicScreenPage() {
                       className="hidden"
                     />
                   </label>
+                ) : kind === "select" ? (
+                  <select
+                    disabled={isReadOnlyMd2}
+                    value={fields[label] ?? placeholder}
+                    onChange={(e) => setFields((prev) => ({ ...prev, [label]: e.target.value }))}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-[#08245B]"
+                  >
+                    <option value={placeholder}>{placeholder}</option>
+                    {label.toLowerCase().includes("voucher type") && (
+                      <>
+                        <option value="Journal Voucher">Journal Voucher</option>
+                        <option value="Receipt Voucher">Receipt Voucher</option>
+                        <option value="Payment Voucher">Payment Voucher</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("project") && (
+                      <>
+                        <option value="Amma Venture">Amma Venture</option>
+                        <option value="Dhanashree Enclave">Dhanashree Enclave</option>
+                        <option value="Green Valley Villas">Green Valley Villas</option>
+                      </>
+                    )}
+                    {label.toLowerCase().includes("payment status") && (
+                      <>
+                        <option value="Paid • Cash">Paid • Cash</option>
+                        <option value="Pay Later">Pay Later</option>
+                      </>
+                    )}
+                  </select>
                 ) : (
                   <input
                     type="text"
