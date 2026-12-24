@@ -36,7 +36,7 @@ export async function GET(req: Request) {
       select: { id: true, name: true, totalValue: true, spentAmount: true },
     }),
     prisma.employeeCashTransfer.findMany({ include: { employee: { select: { name: true, empCode: true } } } }),
-    prisma.loanRecord.findMany({ orderBy: { createdAt: "desc" } }),
+    prisma.loanRecord.findMany({ orderBy: { createdAt: "desc" } }).catch(() => []),
   ]);
 
   const totalBudget = projects.reduce((s, p) => s + p.totalValue, 0);

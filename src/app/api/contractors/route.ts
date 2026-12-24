@@ -6,7 +6,7 @@ export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  let contractors = await prisma.contractor.findMany({ orderBy: { createdAt: "desc" } });
+  let contractors = await prisma.contractor.findMany({ orderBy: { createdAt: "desc" } }).catch(() => []);
   const [workOrders, projects, payments] = await Promise.all([
     prisma.contractorWorkOrder.findMany({
       include: { project: { select: { id: true, name: true } } },
