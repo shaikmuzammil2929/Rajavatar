@@ -106,6 +106,13 @@ function getRoleBottomNav(user: AuthenticatedUser) {
         { label: "Payroll", href: "/employees/payroll", icon: IndianRupee },
         { label: "Expenses", href: "/operations/requests", icon: Wallet },
       ];
+    case "GENERAL_EMPLOYEE":
+      return [
+        { label: "Home", href: "/dashboard/employee", icon: Home },
+        { label: "Attendance", href: "/employees/attendance", icon: CalendarCheck },
+        { label: "My Projects", href: "/projects", icon: Building2 },
+        { label: "Meetings", href: "/tasks", icon: CheckSquare },
+      ];
     default:
       return [
         { label: "Home", href: user.roleDef.defaultRoute, icon: Home },
