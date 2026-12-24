@@ -96,7 +96,12 @@ export default function VendorsPage() {
   const canEdit = user.roleCode !== "MD_2";
 
   return (
-    <AppShell user={user} title="Vendor Management" backHref="/dashboard/md">
+    <AppShell
+      user={user}
+      title="Vendor Management"
+      backHref="/dashboard/md"
+      hangingAction={canEdit ? { label: "Add Vendor", onClick: () => setModalOpen(true) } : undefined}
+    >
       {/* Header Strip */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2.5 min-w-0">

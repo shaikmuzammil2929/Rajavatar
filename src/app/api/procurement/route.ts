@@ -51,7 +51,21 @@ export async function POST(req: Request) {
     const { action } = body;
 
     if (action === "CREATE_INDENT") {
-      const { projectId, materialName, quantity, unit, estimatedAmount, requiredDate, remarks } = body;
+      const {
+        projectId,
+        materialName,
+        quantity,
+        unit,
+        estimatedAmount,
+        requiredDate,
+        remarks,
+        priority,
+        vendorId,
+        vendorName,
+        vendorPhone,
+        isUnregisteredVendor,
+        attachmentUrl,
+      } = body;
       const count = await prisma.materialIndent.count();
       const refNo = `IND-2026-${String(count + 149).padStart(4, "0")}`;
 
@@ -64,7 +78,13 @@ export async function POST(req: Request) {
           quantity: Number(quantity) || 1,
           unit: unit || "Units",
           estimatedAmount: Number(estimatedAmount) || 0,
-          requiredDate: requiredDate || "30 Jan 2026",
+          requiredDate: requiredDate || "Today",
+          priority: priority || "NORMAL",
+          vendorId: vendorId || null,
+          vendorName: vendorName || null,
+          vendorPhone: vendorPhone || null,
+          isUnregisteredVendor: Boolean(isUnregisteredVendor),
+          attachmentUrl: attachmentUrl || null,
           status: "PENDING_MD",
           remarks: remarks || "",
         },
@@ -167,13 +187,45 @@ export async function POST(req: Request) {
     }
 
     if (action === "CREATE_VENDOR") {
-      const { name, categories, gstin, phone, email } = body;
+      const { name, categories, gstin, phone, email, address } = body;
       const count = await prisma.vendor.count();
       const code = `VEN-${String(count + 23).padStart(4, "0")}`;
       const vendor = await prisma.vendor.create({
-        data: { code, name, categories: categories || "Materials", gstin, phone, email, status: "ACTIVE" },
+        data: { code, name, categories: categories || "Materials", gstin, phone, email, address, status: "ACTIVE" },
       });
+      await logAudit(user.id, "CREATE", "Vendor", vendor.id, `Added vendor ${vendor.name}`);
       return NextResponse.json({ vendor }, { status: 201 });
+    }
+
+    if (action === "UPDATE_VENDOR") {
+      const { id, name, categories, gstin, phone, email, address, status } = body;
+      const vendor = await prisma.vendor.update({
+        where: { id },
+        data: { name, categories, gstin, phone, email, address, status },
+      });
+      await logAudit(user.id, "UPDATE", "Vendor", vendor.id, `Updated vendor ${vendor.name}`);
+      return NextResponse.json({ vendor });
+    }
+
+    if (action === "DISPATCH_DELIVERY" || action === "CONFIRM_DELIVERY") {
+      const { deliveryId, status, vehicleNo, remarks, signatureData, podPhoto } = body;
+      const existing = await prisma.delivery.findUnique({ where: { id: deliveryId } });
+      if (!existing) return NextResponse.json({ error: "Delivery order not found." }, { status: 404 });
+
+      const nextStatus = action === "CONFIRM_DELIVERY" ? "DELIVERED" : status || "DISPATCHED";
+      const updated = await prisma.delivery.update({
+        where: { id: deliveryId },
+        data: {
+          status: nextStatus,
+          vehicleNo: vehicleNo || existing.vehicleNo,
+          receiverName: remarks || existing.receiverName,
+          signatureData: signatureData || existing.signatureData,
+          podPhotosJson: podPhoto ? JSON.stringify([podPhoto]) : existing.podPhotosJson,
+          deliveredAt: nextStatus === "DELIVERED" ? new Date() : existing.deliveredAt,
+        },
+      });
+      await logAudit(user.id, "UPDATE", "Delivery", deliveryId, `Delivery ${existing.delNo} -> ${nextStatus}`);
+      return NextResponse.json({ delivery: updated });
     }
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });

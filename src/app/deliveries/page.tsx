@@ -42,12 +42,13 @@ export default function DeliveriesPage() {
   const filtered = deliveries.filter((d) => tab === "ALL" || d.status === tab);
 
   return (
-    <AppShell user={user} title="My Deliveries">
+    <AppShell user={user} title="Dispatch & Delivery Orders" backHref={user.roleDef.defaultRoute}>
       {toast && <div className="mb-3 p-3 rounded-xl bg-emerald-600 text-white text-xs font-bold">{toast}</div>}
 
       <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-3">
         {["ALL", "PENDING", "IN_PROGRESS", "DELIVERED"].map((t) => (
           <button
+            type="button"
             key={t}
             onClick={() => setTab(t)}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
@@ -74,19 +75,21 @@ export default function DeliveriesPage() {
             </div>
 
             {d.status !== "DELIVERED" && (
-              <div className="flex gap-2 mt-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
                 {d.status === "PENDING" && (
                   <button
+                    type="button"
                     onClick={() => updateStatus(d.id, "IN_PROGRESS")}
-                    className="flex-1 py-2 rounded-xl bg-[#0755AD] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#0755AD] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <Truck className="w-4 h-4" /> Start Delivery
+                    <Truck className="w-4 h-4" /> Confirm Vendor &amp; Dispatch
                   </button>
                 )}
                 {d.status === "IN_PROGRESS" && (
                   <button
+                    type="button"
                     onClick={() => updateStatus(d.id, "DELIVERED")}
-                    className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" /> Submit POD & Mark Delivered
                   </button>

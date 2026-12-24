@@ -62,6 +62,7 @@ export default function MaterialIndentsPage() {
       user={user}
       title="Material Indents"
       backHref="/procurement"
+      hangingAction={user.roleCode !== "MD_2" ? { label: "Raise Indent", onClick: () => setModalOpen(true) } : undefined}
       headerRight={
         <button onClick={() => setModalOpen(true)} className="p-1.5 rounded-full bg-[#FF8500] text-white cursor-pointer">
           <Plus className="w-5 h-5" />

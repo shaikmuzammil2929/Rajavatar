@@ -13,7 +13,46 @@ export async function GET(
   const approval = await prisma.approvalRequest.findUnique({ where: { id } });
   if (!approval) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  return NextResponse.json({ approval });
+  const requester = await prisma.user.findUnique({
+    where: { id: approval.requestedById },
+    select: { id: true, name: true, empCode: true, designation: true, roleCode: true },
+  });
+
+  let linkedEntity: unknown = null;
+  if (approval.targetEntityId) {
+    if (approval.type === "MATERIAL_INDENT") {
+      linkedEntity = await prisma.materialIndent.findUnique({
+        where: { id: approval.targetEntityId },
+        include: { project: { select: { name: true, location: true } } },
+      });
+    } else if (approval.type === "PURCHASE_ORDER") {
+      linkedEntity = await prisma.purchaseOrder.findUnique({
+        where: { id: approval.targetEntityId },
+        include: { project: { select: { name: true } }, vendor: { select: { name: true, phone: true } } },
+      });
+    } else if (approval.type === "CONTRACTOR_PAYMENT" || approval.type === "FINANCIAL_TRANSACTION" || approval.type === "EXPENSE_REQUEST") {
+      linkedEntity = await prisma.financialTransaction.findUnique({
+        where: { id: approval.targetEntityId },
+        include: { project: { select: { name: true } } },
+      });
+    } else if (approval.type === "LEAVE_REQUEST") {
+      linkedEntity = await prisma.leaveRequest.findUnique({
+        where: { id: approval.targetEntityId },
+        include: { user: { select: { name: true, empCode: true } } },
+      });
+    } else if (approval.type === "PAYROLL") {
+      linkedEntity = await prisma.payrollRecord.findUnique({
+        where: { id: approval.targetEntityId },
+        include: { user: { select: { name: true, empCode: true, designation: true } } },
+      });
+    } else if (approval.type === "OFFICE_EXPENSE") {
+      linkedEntity = await prisma.officeRequest.findUnique({
+        where: { id: approval.targetEntityId },
+      });
+    }
+  }
+
+  return NextResponse.json({ approval, requester, linkedEntity });
 }
 
 export async function POST(
@@ -105,7 +144,35 @@ export async function POST(
         where: { id: existing.targetEntityId },
         data: { status: nextStatus, approvedById: user.id },
       });
+    } else if (existing.type === "CONTRACTOR_PAYMENT" || existing.type === "FINANCIAL_TRANSACTION" || existing.type === "EXPENSE_REQUEST") {
+      const txStatus = nextStatus === "APPROVED" ? "APPROVED" : "REJECTED";
+      await prisma.financialTransaction.updateMany({
+        where: { id: existing.targetEntityId },
+        data: { status: txStatus, approvedById: user.id },
+      });
+    } else if (existing.type === "PAYROLL") {
+      await prisma.payrollRecord.updateMany({
+        where: { id: existing.targetEntityId },
+        data: { status: nextStatus },
+      });
+    } else if (existing.type === "OFFICE_EXPENSE") {
+      await prisma.officeRequest.updateMany({
+        where: { id: existing.targetEntityId },
+        data: { status: nextStatus },
+      });
     }
+  }
+
+  // Synchronize originating employee dashboard with notification
+  if (existing.requestedById) {
+    await prisma.notification.create({
+      data: {
+        userId: existing.requestedById,
+        title: `${existing.title} ${nextStatus}`,
+        message: `${existing.refNo} (${existing.subtitle}) was marked ${nextStatus} by ${user.name}.`,
+        link: existing.type === "MATERIAL_INDENT" ? "/procurement/indents" : "/approvals",
+      },
+    });
   }
 
   await logAudit(

@@ -103,20 +103,23 @@ model ProjectUnit {
 }
 
 model Task {
-  id           String    @id @default(cuid())
-  title        String
-  description  String?
-  projectId    String
-  blockInfo    String
-  assignedToId String
-  assignedById String
-  status       String    @default("PENDING")
-  priority     String    @default("MEDIUM")
-  progressPct  Int       @default(0)
-  startDate    String
-  dueDate      String
-  completedAt  DateTime?
-  createdAt    DateTime  @default(now())
+  id             String    @id @default(cuid())
+  title          String
+  description    String?
+  category       String    @default("Material Procurement")
+  linkedIndentId String?
+  attachmentUrl  String?
+  projectId      String
+  blockInfo      String
+  assignedToId   String
+  assignedById   String
+  status         String    @default("PENDING")
+  priority       String    @default("MEDIUM")
+  progressPct    Int       @default(0)
+  startDate      String
+  dueDate        String
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
 
   project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   assignedTo User    @relation("TaskAssignee", fields: [assignedToId], references: [id])
@@ -171,18 +174,24 @@ model MaterialItem {
 }
 
 model MaterialIndent {
-  id              String   @id @default(cuid())
-  refNo           String   @unique
-  projectId       String
-  requestedById   String
-  materialName    String
-  quantity        Float
-  unit            String
-  estimatedAmount Float
-  requiredDate    String
-  status          String   @default("PENDING_MD")
-  remarks         String?
-  createdAt       DateTime @default(now())
+  id                   String   @id @default(cuid())
+  refNo                String   @unique
+  projectId            String
+  requestedById        String
+  materialName         String
+  quantity             Float
+  unit                 String
+  estimatedAmount      Float
+  requiredDate         String
+  priority             String   @default("NORMAL")
+  vendorId             String?
+  vendorName           String?
+  vendorPhone          String?
+  isUnregisteredVendor Boolean  @default(false)
+  attachmentUrl        String?
+  status               String   @default("PENDING_MD")
+  remarks              String?
+  createdAt            DateTime @default(now())
 
   project        Project         @relation(fields: [projectId], references: [id])
   purchaseOrders PurchaseOrder[]
@@ -295,12 +304,15 @@ model FinancialTransaction {
   date            String
   type            String
   category        String
+  purpose         String?
   partyType       String
   partyId         String?
   partyName       String
   projectId       String?
   paymentMethod   String   @default("BANK")
   bankAccountName String?
+  toAccountName   String?
+  attachmentUrl   String?
   amount          Float
   status          String   @default("POSTED")
   isPaid          Boolean  @default(false)
@@ -311,6 +323,23 @@ model FinancialTransaction {
   createdAt       DateTime @default(now())
 
   project Project? @relation(fields: [projectId], references: [id])
+}
+
+model LoanRecord {
+  id                String   @id @default(cuid())
+  refNo             String   @unique
+  borrowerName      String
+  mobile            String
+  amount            Float
+  repaidAmount      Float    @default(0)
+  outstandingAmount Float
+  paymentMode       String   @default("Online")
+  sourceAccountName String?
+  date              String
+  status            String   @default("OUTSTANDING")
+  remarks           String?
+  createdById       String
+  createdAt         DateTime @default(now())
 }
 
 model Customer {
@@ -459,6 +488,23 @@ model FuelEntry {
   createdAt    DateTime @default(now())
 }
 
+model Contractor {
+  id                 String   @id @default(cuid())
+  code               String   @unique
+  name               String
+  phone              String
+  email              String?
+  category           String   @default("Civil Works")
+  projectId          String?
+  agreementStatus    String   @default("SIGNED")
+  agreementUrl       String?
+  totalContractValue Float    @default(0)
+  paidAmount         Float    @default(0)
+  outstandingBalance Float    @default(0)
+  status             String   @default("ACTIVE")
+  createdAt          DateTime @default(now())
+}
+
 model ContractorWorkOrder {
   id           String   @id @default(cuid())
   woNo         String   @unique
@@ -489,6 +535,9 @@ model OfficeRequest {
   id            String @id @default(cuid())
   reqNo         String @unique
   itemTitle     String
+  category      String @default("Stationery")
+  amount        Float  @default(0)
+  remarks       String?
   requestedById String
   status        String @default("PENDING")
   date          String

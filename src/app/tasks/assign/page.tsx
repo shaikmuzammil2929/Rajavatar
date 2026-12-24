@@ -62,10 +62,53 @@ export default function AssignTasksPage() {
     return <PageError error={error || "Session expired."} onRetry={load} onBackToLogin={() => router.push("/login")} />;
   }
 
-  const inProgress = tasks.filter((t) => t.status === "IN_PROGRESS").length;
+  const inProgress = tasks.filter((t) => t.status === "PROCESSING" || t.status === "IN_PROGRESS").length;
   const completed = tasks.filter((t) => t.status === "COMPLETED").length;
-  const overdue = tasks.filter((t) => t.status === "PENDING").length;
+  const pendingCount = tasks.filter((t) => t.status === "PENDING").length;
   const canAssign = user.roleCode !== "MD_2";
+
+  const [viewingTask, setViewingTask] = useState<any | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editStatus, setEditStatus] = useState("PENDING");
+  const [editPriority, setEditPriority] = useState("MEDIUM");
+  const [editDueDate, setEditDueDate] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openViewTask = (t: any) => {
+    setViewingTask(t);
+    setEditTitle(t.title);
+    setEditStatus(t.status);
+    setEditPriority(t.priority || "MEDIUM");
+    setEditDueDate(t.dueDate || "");
+  };
+
+  const handleSaveTaskEdit = async () => {
+    if (!viewingTask) return;
+    setSavingEdit(true);
+    const res = await fetch("/api/tasks", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        id: viewingTask.id,
+        title: editTitle,
+        status: editStatus,
+        priority: editPriority,
+        dueDate: editDueDate,
+      }),
+    });
+    if (res.ok) {
+      await load();
+      setViewingTask(null);
+    }
+    setSavingEdit(false);
+  };
+
+  const isOverdue = (t: any) => {
+    if (t.status === "COMPLETED") return false;
+    const d = (t.dueDate || "").toLowerCase();
+    return d.includes("overdue") || d.includes("yesterday");
+  };
 
   const filtered = tasks.filter((t) => {
     const matchSearch =
@@ -74,26 +117,33 @@ export default function AssignTasksPage() {
       (t.project?.name || "").toLowerCase().includes(search.toLowerCase()) ||
       (t.assignedTo?.name || "").toLowerCase().includes(search.toLowerCase());
     if (!matchSearch) return false;
-    if (cat === "PROCUREMENT") return t.title.toLowerCase().includes("cement") || t.title.toLowerCase().includes("brick") || t.title.toLowerCase().includes("tile");
-    if (cat === "FINANCE") return t.title.toLowerCase().includes("bank") || t.title.toLowerCase().includes("bill");
-    if (cat === "SITE") return t.title.toLowerCase().includes("slab") || t.title.toLowerCase().includes("carpenter") || t.title.toLowerCase().includes("safety");
+    if (tab === "TODAY") return (t.dueDate || "").toLowerCase().includes("today");
+    if (tab === "URGENT") return t.priority === "HIGH" || t.priority === "URGENT";
+    if (tab === "OVERDUE") return isOverdue(t) || t.status === "PENDING";
+    if (tab === "DONE") return t.status === "COMPLETED";
+    if (cat !== "ALL") return (t.category || t.description || "").toLowerCase().includes(cat.toLowerCase());
     return true;
   });
 
   return (
-    <AppShell user={user} title="Assign Tasks" backHref="/dashboard/md">
+    <AppShell
+      user={user}
+      title="Add Task"
+      backHref="/dashboard/md"
+      hangingAction={canAssign ? { label: "Add New Task", href: "/tasks/assign/new" } : undefined}
+    >
       {/* Header Strip */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <div>
-          <h2 className="text-lg font-extrabold text-[#08245B]">Assign Tasks</h2>
-          <p className="text-[11px] text-slate-500">Create • Assign • Track • Get Updates</p>
+          <h2 className="text-lg font-extrabold text-[#08245B]">Add Task</h2>
+          <p className="text-[11px] text-slate-500">Create • Assign • View • Update Status</p>
         </div>
         {canAssign && (
           <Link
             href="/tasks/assign/new"
             className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] text-white text-xs font-bold shadow-md flex items-center gap-1 shrink-0"
           >
-            <Plus className="w-4 h-4" /> Assign New Task
+            <Plus className="w-4 h-4" /> Add New Task
           </Link>
         )}
       </div>
@@ -106,30 +156,32 @@ export default function AssignTasksPage() {
         </div>
         <div className="rounded-2xl bg-gradient-to-br from-[#16A34A] to-[#0D9488] text-white p-2.5 sm:p-3 shadow-sm">
           <div className="text-lg font-extrabold leading-none">{inProgress}</div>
-          <div className="text-[10px] font-semibold mt-1">In Progress</div>
+          <div className="text-[10px] font-semibold mt-1">Processing</div>
         </div>
         <div className="rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#6366F1] text-white p-2.5 sm:p-3 shadow-sm">
           <div className="text-lg font-extrabold leading-none">{completed}</div>
           <div className="text-[10px] font-semibold mt-1">Completed</div>
         </div>
         <div className="rounded-2xl bg-gradient-to-br from-[#FF8500] to-[#F59E0B] text-white p-2.5 sm:p-3 shadow-sm">
-          <div className="text-lg font-extrabold leading-none">{overdue}</div>
+          <div className="text-lg font-extrabold leading-none">{pendingCount}</div>
           <div className="text-[10px] font-semibold mt-1">Pending</div>
         </div>
       </div>
 
-      {/* Mode Tabs */}
-      <div className="grid grid-cols-3 gap-2 mb-3">
+      {/* Task Filters: All, Today, Urgent, Overdue, Done */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-2">
         {[
-          { key: "ALL", label: "All Tasks" },
-          { key: "MINE", label: "My Assigned" },
-          { key: "REPORTS", label: "Task Reports" },
+          { key: "ALL", label: "All" },
+          { key: "TODAY", label: "Today" },
+          { key: "URGENT", label: "Urgent" },
+          { key: "OVERDUE", label: "Overdue" },
+          { key: "DONE", label: "Done" },
         ].map((m) => (
           <button
             type="button"
             key={m.key}
             onClick={() => setTab(m.key)}
-            className={`py-2 rounded-full text-xs font-bold cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${
               tab === m.key ? "bg-[#0755AD] text-white shadow-sm" : "bg-white text-[#08245B] border border-slate-200"
             }`}
           >
@@ -144,7 +196,7 @@ export default function AssignTasksPage() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by task title, type, project or assignee"
+          placeholder="Search by task title, category, project or employee"
           className="w-full text-xs sm:text-sm focus:outline-none"
         />
       </div>
@@ -153,9 +205,12 @@ export default function AssignTasksPage() {
       <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-3">
         {[
           { key: "ALL", label: `All (${tasks.length})` },
-          { key: "PROCUREMENT", label: "Procurement" },
-          { key: "FINANCE", label: "Bank & Finance" },
-          { key: "SITE", label: "Site Work" },
+          { key: "Material Procurement", label: "Material Procurement" },
+          { key: "Material Supplier", label: "Material Supplier" },
+          { key: "Electrical Supplier", label: "Electrical Supplier" },
+          { key: "Civil Contractor", label: "Civil Contractor" },
+          { key: "Stationery", label: "Stationery" },
+          { key: "Transport", label: "Transport" },
         ].map((c) => (
           <button
             type="button"
@@ -170,11 +225,12 @@ export default function AssignTasksPage() {
         ))}
       </div>
 
-      {/* Task Cards matching image copy 32.png */}
+      {/* Task Cards */}
       <div className="space-y-3">
         {filtered.map((t) => {
           const borderAccent =
-            t.status === "COMPLETED" ? "border-l-emerald-500" : t.status === "IN_PROGRESS" ? "border-l-[#0755AD]" : "border-l-[#FF8500]";
+            t.status === "COMPLETED" ? "border-l-emerald-500" : t.status === "PROCESSING" || t.status === "IN_PROGRESS" ? "border-l-[#0755AD]" : "border-l-[#FF8500]";
+          const statusLabel = t.status === "IN_PROGRESS" || t.status === "PROCESSING" ? "Processing" : humanizeStatus(t.status);
           return (
             <div key={t.id} className={`bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 border-l-4 ${borderAccent}`}>
               <div className="flex items-start justify-between gap-3">
@@ -197,7 +253,7 @@ export default function AssignTasksPage() {
                 </div>
                 <div className="text-right shrink-0">
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(t.status)}`}>
-                    {humanizeStatus(t.status)}
+                    {statusLabel}
                   </span>
                   <div className="text-xs font-extrabold text-emerald-700 mt-2">{t.progressPct}%</div>
                   <div className="w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden mt-1">
@@ -205,15 +261,109 @@ export default function AssignTasksPage() {
                   </div>
                 </div>
               </div>
-              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
                 <span className="flex items-center gap-1 truncate">
                   <MessageSquare className="w-3 h-3 text-[#0755AD]" /> {t.description || "Task active and tracked."}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => openViewTask(t)}
+                  className="px-3 py-1 rounded-full bg-[#EFF6FF] hover:bg-[#0755AD] hover:text-white text-[#0755AD] text-xs font-bold shrink-0 cursor-pointer transition"
+                >
+                  View Task
+                </button>
               </div>
             </div>
           );
         })}
       </div>
+
+      {/* View / Edit Task Modal */}
+      {viewingTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="font-extrabold text-[#08245B] text-base">View Task Details</h3>
+              <button type="button" onClick={() => setViewingTask(null)} className="text-xs font-bold text-slate-500 cursor-pointer">
+                Close
+              </button>
+            </div>
+            <div className="space-y-2.5 text-xs">
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Task Title</label>
+                <input
+                  disabled={!canAssign}
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Status</label>
+                  <select
+                    disabled={!canAssign}
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
+                    <option value="PENDING">Pending</option>
+                    <option value="PROCESSING">Processing</option>
+                    <option value="COMPLETED">Completed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Priority</label>
+                  <select
+                    disabled={!canAssign}
+                    value={editPriority}
+                    onChange={(e) => setEditPriority(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                  >
+                    <option value="HIGH">Urgent</option>
+                    <option value="MEDIUM">Normal</option>
+                    <option value="LOW">Low</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 mb-1">Due Date &amp; Time</label>
+                <input
+                  disabled={!canAssign}
+                  value={editDueDate}
+                  onChange={(e) => setEditDueDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 text-slate-600">
+                <div><strong>Assigned to:</strong> {viewingTask.assignedTo?.name}</div>
+                <div><strong>Project:</strong> {viewingTask.project?.name}</div>
+                {viewingTask.attachmentUrl && <div><strong>Attachment:</strong> {viewingTask.attachmentUrl}</div>}
+                {viewingTask.description && <div className="mt-1">{viewingTask.description}</div>}
+              </div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setViewingTask(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-[#08245B] cursor-pointer"
+              >
+                Close
+              </button>
+              {canAssign && (
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={handleSaveTaskEdit}
+                  className="flex-1 py-2.5 rounded-xl bg-[#0755AD] text-white text-xs font-bold cursor-pointer"
+                >
+                  {savingEdit ? "Saving..." : "Save Changes"}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

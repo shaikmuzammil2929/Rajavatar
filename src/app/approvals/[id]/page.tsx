@@ -12,6 +12,8 @@ export default function ApprovalDetailPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [approval, setApproval] = useState<any>(null);
+  const [requester, setRequester] = useState<any>(null);
+  const [linkedEntity, setLinkedEntity] = useState<any>(null);
   const [remarks, setRemarks] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -28,6 +30,8 @@ export default function ApprovalDetailPage() {
     const app = await appRes.json();
     setUser(me.user);
     setApproval(app.approval);
+    setRequester(app.requester || null);
+    setLinkedEntity(app.linkedEntity || null);
   };
 
   useEffect(() => {
@@ -64,14 +68,14 @@ export default function ApprovalDetailPage() {
     at: string;
   }>;
 
-  const canAct = (user.roleDef.isMd || user.roleDef.permissions.canApprove) && approval.status === "PENDING";
+  const canAct = user.roleCode === "MD_1" && approval.status === "PENDING";
 
   return (
     <AppShell user={user} title="Approval Details" backHref="/approvals">
       <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 mb-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <div className="text-xs font-bold text-[#0755AD]">{approval.refNo}</div>
+            <div className="text-xs font-bold text-[#0755AD]">{approval.refNo} • {humanizeStatus(approval.type)}</div>
             <h2 className="text-lg font-extrabold text-[#08245B] mt-0.5">{approval.title}</h2>
             <p className="text-xs text-slate-600 mt-0.5">{approval.subtitle}</p>
           </div>
@@ -82,22 +86,53 @@ export default function ApprovalDetailPage() {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-slate-100 text-xs">
           <div>
+            <div className="text-slate-500">Requested By</div>
+            <div className="font-bold text-[#08245B] mt-0.5">
+              {requester ? `${requester.name} (${requester.designation})` : "Authorized Employee"}
+            </div>
+          </div>
+          <div>
+            <div className="text-slate-500">Project / Site</div>
+            <div className="font-bold text-[#08245B] mt-0.5">
+              {linkedEntity?.project?.name || approval.projectName || "Company Wide"}
+            </div>
+          </div>
+          <div>
             <div className="text-slate-500">Amount</div>
             <div className="font-extrabold text-[#08245B] text-base">
               {approval.amount > 0 ? formatINR(approval.amount) : "N/A"}
             </div>
           </div>
-          <div>
-            <div className="text-slate-500">Approval Policy</div>
-            <div className="font-bold text-[#08245B] mt-0.5">{approval.policy}</div>
-          </div>
-          <div>
-            <div className="text-slate-500">Dual-MD Status</div>
-            <div className="font-bold text-[#08245B] mt-0.5">
-              MD1: {approval.md1Status} • MD2: {approval.md2Status}
-            </div>
-          </div>
         </div>
+
+        {linkedEntity && (
+          <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-slate-50 p-3 rounded-xl">
+            {linkedEntity.materialName && (
+              <div><span className="text-slate-500">Material:</span> <strong className="text-[#08245B]">{linkedEntity.materialName} ({linkedEntity.quantity} {linkedEntity.unit})</strong></div>
+            )}
+            {linkedEntity.vendorName && (
+              <div><span className="text-slate-500">Vendor:</span> <strong className="text-[#08245B]">{linkedEntity.vendorName} {linkedEntity.vendorPhone ? `(${linkedEntity.vendorPhone})` : ""}</strong></div>
+            )}
+            {linkedEntity.vendor?.name && (
+              <div><span className="text-slate-500">Vendor:</span> <strong className="text-[#08245B]">{linkedEntity.vendor.name}</strong></div>
+            )}
+            {linkedEntity.priority && (
+              <div><span className="text-slate-500">Priority:</span> <strong className="text-[#08245B]">{linkedEntity.priority}</strong></div>
+            )}
+            {linkedEntity.requiredDate && (
+              <div><span className="text-slate-500">Required Date:</span> <strong className="text-[#08245B]">{linkedEntity.requiredDate}</strong></div>
+            )}
+            {linkedEntity.partyName && (
+              <div><span className="text-slate-500">Party:</span> <strong className="text-[#08245B]">{linkedEntity.partyName}</strong></div>
+            )}
+            {(linkedEntity.remarks || approval.remarks) && (
+              <div className="sm:col-span-2"><span className="text-slate-500">Remarks:</span> <strong className="text-[#08245B]">{linkedEntity.remarks || approval.remarks}</strong></div>
+            )}
+            {linkedEntity.attachmentUrl && (
+              <div className="sm:col-span-2"><span className="text-slate-500">Attachment:</span> <strong className="text-[#0755AD]">{linkedEntity.attachmentUrl}</strong></div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* History */}

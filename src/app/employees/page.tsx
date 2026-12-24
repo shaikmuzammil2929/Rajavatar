@@ -71,8 +71,14 @@ export default function EmployeesPage() {
       e.designation.toLowerCase().includes(search.toLowerCase())
   );
 
+  const canAddEmp = user.roleCode === "HR_ADMIN" || user.roleCode === "MD_1";
+
   return (
-    <AppShell user={user} title="Employees">
+    <AppShell
+      user={user}
+      title="Employees"
+      hangingAction={canAddEmp ? { label: "Add Employee", href: "/workspace/HR/add-employee" } : undefined}
+    >
       {/* 4 Summary Cards matching reference */}
       <div className="grid grid-cols-4 gap-2 mb-4">
         <div className="bg-sky-50 border border-sky-200 rounded-2xl p-2.5 text-center">

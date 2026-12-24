@@ -43,6 +43,7 @@ interface AppShellProps {
   unreadCount?: number;
   children: React.ReactNode;
   isHomeDashboard?: boolean;
+  hangingAction?: { label: string; href?: string; onClick?: () => void };
 }
 
 function getRoleBottomNav(user: AuthenticatedUser) {
@@ -50,61 +51,60 @@ function getRoleBottomNav(user: AuthenticatedUser) {
     case "MD_1":
       return [
         { label: "Home", href: "/dashboard/md", icon: Home },
-        { label: "Assign Tasks", href: "/workspace/MD1/assign-tasks", icon: PlusSquare },
-        { label: "Approvals", href: "/workspace/MD1/approvals", icon: ClipboardCheck },
-        { label: "Projects", href: "/workspace/MD1/projects", icon: Building2 },
-        { label: "Finance", href: "/workspace/MD1/finance", icon: Landmark },
-        { label: "Vendors", href: "/workspace/MD1/vendors", icon: Users },
+        { label: "Add Task", href: "/tasks/assign", icon: PlusSquare },
+        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
+        { label: "Projects", href: "/projects", icon: Building2 },
+        { label: "Finance", href: "/finance", icon: Landmark },
+        { label: "Vendors", href: "/procurement/vendors", icon: Users },
       ];
     case "MD_2":
       return [
         { label: "Home", href: "/dashboard/md", icon: Home },
-        { label: "Projects", href: "/workspace/MD2/projects", icon: Building2 },
-        { label: "Finance", href: "/workspace/MD2/finance", icon: Landmark },
-        { label: "Reports", href: "/workspace/MD2/reports", icon: FileBarChart },
-        { label: "Profile", href: "/workspace/MD2/profile", icon: User },
+        { label: "Projects", href: "/projects", icon: Building2 },
+        { label: "Finance", href: "/finance", icon: Landmark },
+        { label: "Reports", href: "/reports", icon: FileBarChart },
+        { label: "Profile", href: "/profile", icon: User },
       ];
     case "ACCOUNTANT":
     case "ACCOUNTS_MANAGER":
       return [
         { label: "Home", href: "/dashboard/accountant", icon: Home },
-        { label: "Tasks", href: "/workspace/ACC/accounting-tasks", icon: CheckSquare },
-        { label: "Approvals", href: "/workspace/ACC/approvals", icon: ClipboardCheck },
-        { label: "Expenses", href: "/workspace/ACC/expenditure", icon: FileText },
+        { label: "Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Approvals", href: "/approvals", icon: ClipboardCheck },
+        { label: "Expenses", href: "/finance", icon: FileText },
       ];
     case "PROJECT_HEAD":
     case "PROJECT_ENGINEER":
       return [
         { label: "Home", href: "/dashboard/project-head", icon: Home },
-        { label: "Projects", href: "/workspace/PH/my-projects", icon: Building2 },
-        { label: "Indents", href: "/workspace/PH/material-indents", icon: ShoppingCart },
-        { label: "Tasks", href: "/workspace/PH/assigned-tasks", icon: CheckSquare },
-        { label: "Payments", href: "/workspace/PH/contractor-payment-request", icon: Wallet },
+        { label: "Projects", href: "/projects", icon: Building2 },
+        { label: "Indents", href: "/procurement/indents", icon: ShoppingCart },
+        { label: "Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Payment Request", href: "/contractor/billing", icon: Wallet },
       ];
     case "SITE_SUPERVISOR":
       return [
         { label: "Home", href: "/dashboard/site-supervisor", icon: Home },
-        { label: "My Site", href: "/workspace/SS/my-site", icon: MapPin },
-        { label: "Tasks", href: "/tasks", icon: CheckSquare },
-        { label: "Materials", href: "/workspace/SS/incoming-materials", icon: Package },
-        { label: "Payments", href: "/workspace/SS/payment-requests", icon: Wallet },
+        { label: "My Site", href: "/projects", icon: MapPin },
+        { label: "My Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Materials", href: "/procurement/receipts", icon: Package },
+        { label: "Indents", href: "/procurement/indents", icon: ShoppingCart },
       ];
     case "DELIVERY_EXEC":
     case "PROCUREMENT_EXEC":
       return [
         { label: "Home", href: "/dashboard/delivery", icon: Home },
-        { label: "Indents", href: "/workspace/DE/assigned-indents", icon: FileText },
-        { label: "Tasks", href: "/workspace/DE/assigned-tasks", icon: CheckSquare },
-        { label: "Dispatch", href: "/workspace/DE/dispatch-material", icon: Truck },
+        { label: "Tasks", href: "/tasks", icon: CheckSquare },
+        { label: "Dispatch", href: "/deliveries", icon: Truck },
         { label: "My Cash", href: "/workspace/DE/my-cash-holding", icon: Wallet },
       ];
     case "HR_ADMIN":
       return [
         { label: "Home", href: "/dashboard/hr", icon: Home },
-        { label: "Employees", href: "/workspace/HR/employees", icon: Users },
-        { label: "Attendance", href: "/workspace/HR/attendance", icon: CalendarCheck },
-        { label: "Payroll", href: "/workspace/HR/payroll", icon: IndianRupee },
-        { label: "Expenses", href: "/workspace/HR/office-expense-request", icon: Wallet },
+        { label: "Employees", href: "/employees", icon: Users },
+        { label: "Attendance", href: "/employees/attendance", icon: CalendarCheck },
+        { label: "Payroll", href: "/employees/payroll", icon: IndianRupee },
+        { label: "Expenses", href: "/operations/requests", icon: Wallet },
       ];
     default:
       return [
@@ -124,6 +124,7 @@ export function AppShell({
   unreadCount = 3,
   children,
   isHomeDashboard = false,
+  hangingAction,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -136,21 +137,23 @@ export function AppShell({
   };
 
   const bottomNavItems = getRoleBottomNav(user);
+  const isProjectRole = user.roleCode === "PROJECT_HEAD" || user.roleCode === "PROJECT_ENGINEER";
+  const isDeliveryExec = user.roleCode === "DELIVERY_EXEC" || user.roleCode === "PROCUREMENT_EXEC";
 
   const desktopLinks = [
-    { label: "Home Dashboard", href: user.roleDef.defaultRoute, icon: Home, show: true },
-    { label: user.roleDef.isMd ? "Assign Tasks" : "Tasks", href: user.roleCode === "MD_1" ? "/workspace/MD1/assign-tasks" : user.roleDef.isMd ? "/tasks/assign" : "/tasks", icon: user.roleDef.isMd ? PlusSquare : CheckSquare, show: user.roleCode !== "MD_2" },
-    { label: "Approvals", href: user.roleCode === "MD_1" ? "/workspace/MD1/approvals" : "/approvals", icon: ClipboardCheck, show: true },
-    { label: "Projects", href: user.roleCode === "MD_1" ? "/workspace/MD1/projects" : "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
-    { label: user.roleDef.isMd ? "Finance" : "Expenses & Finance", href: user.roleCode === "MD_1" ? "/workspace/MD1/finance" : "/finance", icon: Landmark, show: true },
-    { label: "Vendors", href: user.roleCode === "MD_1" ? "/workspace/MD1/vendors" : "/procurement/vendors", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
-    { label: "Procurement", href: "/procurement", icon: ShoppingCart, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement") },
-    { label: "Deliveries", href: "/deliveries", icon: Truck, show: !user.roleDef.isMd && user.roleDef.permissions.modules.includes("deliveries") },
-    { label: "Employees & HR", href: "/employees", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.canManageHr },
-    { label: "CRM & Sales", href: "/crm/leads", icon: FileSpreadsheet, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("crm") },
+    { label: "Dashboard", href: user.roleDef.defaultRoute, icon: Home, show: true },
+    { label: user.roleDef.isMd ? "Add Task" : "Tasks", href: user.roleDef.isMd ? "/tasks/assign" : "/tasks", icon: user.roleDef.isMd ? PlusSquare : CheckSquare, show: user.roleCode !== "MD_2" },
+    { label: "Approvals", href: "/approvals", icon: ClipboardCheck, show: true },
+    { label: "Projects", href: "/projects", icon: Building2, show: user.roleDef.isMd || user.roleDef.permissions.modules.includes("projects") },
+    { label: user.roleDef.isMd ? "Finance" : "Expenses & Finance", href: "/finance", icon: Landmark, show: user.roleDef.isMd || user.roleDef.permissions.canManageFinance || isProjectRole },
+    { label: "Vendors", href: "/procurement/vendors", icon: Users, show: user.roleDef.isMd && !isProjectRole },
+    { label: "Contractors", href: "/contractor/work-orders", icon: Users, show: user.roleDef.isMd || isProjectRole },
+    { label: "Procurement", href: "/procurement", icon: ShoppingCart, show: (user.roleDef.isMd || user.roleDef.permissions.modules.includes("procurement")) && !isDeliveryExec },
+    { label: "Dispatch", href: "/deliveries", icon: Truck, show: isDeliveryExec },
+    { label: "Employees / HR", href: "/employees", icon: Users, show: user.roleDef.isMd || user.roleDef.permissions.canManageHr },
     { label: "Reports", href: "/reports", icon: FileBarChart, show: user.roleDef.isMd || user.roleDef.permissions.canExportReports },
     { label: "Documents", href: "/documents", icon: FolderOpen, show: true },
-    { label: "More / Settings", href: "/more", icon: Settings, show: true },
+    { label: "Profile & Settings", href: "/profile", icon: Settings, show: true },
   ].filter((l) => l.show);
 
   const initials = user.name
@@ -339,10 +342,32 @@ export function AppShell({
         </header>
 
         {/* Page Body (smooth internal scroll between locked header & footer) */}
-        <main className="flex-1 min-h-0 min-w-0 w-full overflow-y-auto overflow-x-clip overscroll-y-contain touch-pan-y">
-          <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-6 lg:pb-8 animate-fade-in">
+        <main className="flex-1 min-h-0 min-w-0 w-full overflow-y-auto overflow-x-clip overscroll-y-contain touch-pan-y relative">
+          <div className={`w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 ${hangingAction ? "pb-20" : "pb-6"} lg:pb-8 animate-fade-in`}>
             {children}
           </div>
+
+          {/* Global Hanging Action Button */}
+          {hangingAction && user.roleCode !== "MD_2" && (
+            hangingAction.href ? (
+              <Link
+                href={hangingAction.href}
+                className="fixed right-4 bottom-20 lg:bottom-8 lg:right-8 z-30 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] hover:from-[#FF8500] hover:to-[#EA580C] text-white text-xs sm:text-sm font-extrabold shadow-xl shadow-orange-500/35 active:scale-95 transition"
+              >
+                <PlusSquare className="w-4 h-4" />
+                <span>{hangingAction.label}</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={hangingAction.onClick}
+                className="fixed right-4 bottom-20 lg:bottom-8 lg:right-8 z-30 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] hover:from-[#FF8500] hover:to-[#EA580C] text-white text-xs sm:text-sm font-extrabold shadow-xl shadow-orange-500/35 active:scale-95 transition cursor-pointer"
+              >
+                <PlusSquare className="w-4 h-4" />
+                <span>{hangingAction.label}</span>
+              </button>
+            )
+          )}
         </main>
 
         {/* Role-Specific Mobile Bottom Navigation (flex-locked at bottom, zero scroll jitter) */}

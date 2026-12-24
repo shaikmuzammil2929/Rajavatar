@@ -364,6 +364,8 @@ export default function DynamicScreenPage() {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [toast, setToast] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [liveProjects, setLiveProjects] = useState<string[]>([]);
+  const [liveAccounts, setLiveAccounts] = useState<string[]>([]);
   const [dateRange, setDateRange] = useState("This Month");
   const [profileModal, setProfileModal] = useState<"edit" | "password" | null>(null);
   const [profileName, setProfileName] = useState("");
@@ -390,6 +392,16 @@ export default function DynamicScreenPage() {
         return;
       }
       setUser(u);
+      // Load live projects and accounts for dynamic dropdowns
+      Promise.all([
+        fetch("/api/projects", { credentials: "include" }).then((r) => (r.ok ? r.json() : null)),
+        fetch("/api/finance", { credentials: "include" }).then((r) => (r.ok ? r.json() : null)),
+      ])
+        .then(([pr, fn]) => {
+          if (pr?.projects) setLiveProjects(pr.projects.map((p: any) => p.name));
+          if (fn?.accounts) setLiveAccounts(fn.accounts.map((a: any) => a.name));
+        })
+        .catch(() => null);
     }
     setLoading(false);
   };
@@ -710,9 +722,10 @@ export default function DynamicScreenPage() {
             ) {
               return null;
             }
-            const visibleBtns = Array.isArray(btns)
-              ? (isReadOnlyMd2 ? btns.filter(isAllowedForMd2) : btns)
+            const rawBtns = Array.isArray(btns)
+              ? btns.filter((b: string) => !(role === "MD1" && slug === "finance" && b === "View Pending"))
               : [];
+            const visibleBtns = isReadOnlyMd2 ? rawBtns.filter(isAllowedForMd2) : rawBtns;
             const isDateRangeCard = String(title).toLowerCase().includes("select date range");
             const badgeTone = badge?.[1];
             const badgeCls =
@@ -802,6 +815,16 @@ export default function DynamicScreenPage() {
 
           if (type === "field") {
             const [, label, placeholder, kind] = block;
+            // Conditional field visibility for Direct Expense Entry (Master Prompt §4)
+            if (slug === "direct-expense-entry") {
+              const purposeVal = fields["Purpose"] ?? "Projects";
+              if (
+                (purposeVal === "Personal" || purposeVal === "Salaries") &&
+                (label === "Project / Site" || label === "Description")
+              ) {
+                return null;
+              }
+            }
             return (
               <div key={idx} className="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-100">
                 <label className="block text-xs font-bold text-[#08245B] mb-1.5">{label}</label>
@@ -843,7 +866,12 @@ export default function DynamicScreenPage() {
                     }}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white text-[#08245B]"
                   >
-                    {getSelectOptions(label, placeholder).map((opt) => (
+                    {(label.toLowerCase().includes("project") && !label.toLowerCase().includes("role") && liveProjects.length > 0
+                      ? Array.from(new Set([placeholder, ...liveProjects]))
+                      : (label.toLowerCase().includes("source account") || label.toLowerCase().includes("bank account")) && liveAccounts.length > 0
+                      ? Array.from(new Set([placeholder, ...liveAccounts, "HDFC", "MD Cash Holding", "Company Cash"]))
+                      : getSelectOptions(label, placeholder)
+                    ).map((opt) => (
                       <option key={opt} value={opt}>
                         {opt}
                       </option>

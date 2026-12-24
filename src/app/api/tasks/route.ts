@@ -63,6 +63,9 @@ export async function POST(req: Request) {
     data: {
       title: body.title,
       description: body.description || "",
+      category: body.category || "Material Procurement",
+      linkedIndentId: body.linkedIndentId || null,
+      attachmentUrl: body.attachmentUrl || null,
       projectId: body.projectId,
       blockInfo: body.blockInfo || "General",
       assignedToId: body.assignedToId || user.id,
@@ -70,10 +73,22 @@ export async function POST(req: Request) {
       status: "PENDING",
       priority: body.priority || "MEDIUM",
       progressPct: 0,
-      startDate: body.startDate || "29 Jan 2026",
-      dueDate: body.dueDate || "05 Feb 2026",
+      startDate: body.startDate || new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+      dueDate: body.dueDate || "Today, 5:00 PM",
     },
   });
+
+  if (task.assignedToId && task.assignedToId !== user.id) {
+    await prisma.notification.create({
+      data: {
+        userId: task.assignedToId,
+        title: "New Task Assigned",
+        message: `${task.title} • Due: ${task.dueDate}`,
+        link: "/tasks",
+      },
+    });
+  }
+
   await logAudit(user.id, "CREATE", "Task", task.id, `Created task: ${task.title}`);
   return NextResponse.json({ task }, { status: 201 });
 }
@@ -87,16 +102,60 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { id, status, progressPct } = body;
+    const {
+      id,
+      status,
+      progressPct,
+      title,
+      description,
+      category,
+      priority,
+      dueDate,
+      assignedToId,
+      projectId,
+      blockInfo,
+      attachmentUrl,
+    } = body;
 
+    const existing = await prisma.task.findUnique({ where: { id } });
+    if (!existing) return NextResponse.json({ error: "Task not found." }, { status: 404 });
+
+    const nextStatus = status ?? existing.status;
     const updated = await prisma.task.update({
       where: { id },
       data: {
-        status: status ?? undefined,
-        progressPct: progressPct !== undefined ? Number(progressPct) : undefined,
-        completedAt: status === "COMPLETED" ? new Date() : undefined,
+        title: title ?? undefined,
+        description: description ?? undefined,
+        category: category ?? undefined,
+        priority: priority ?? undefined,
+        dueDate: dueDate ?? undefined,
+        assignedToId: assignedToId ?? undefined,
+        projectId: projectId ?? undefined,
+        blockInfo: blockInfo ?? undefined,
+        attachmentUrl: attachmentUrl ?? undefined,
+        status: nextStatus,
+        progressPct:
+          progressPct !== undefined
+            ? Number(progressPct)
+            : nextStatus === "COMPLETED"
+            ? 100
+            : nextStatus === "PROCESSING" && existing.progressPct === 0
+            ? 25
+            : undefined,
+        completedAt: nextStatus === "COMPLETED" ? new Date() : undefined,
       },
     });
+
+    if (nextStatus === "COMPLETED" && existing.assignedById && existing.assignedById !== user.id) {
+      await prisma.notification.create({
+        data: {
+          userId: existing.assignedById,
+          title: "Task Completed",
+          message: `${user.name} completed "${updated.title}".`,
+          link: "/tasks/assign",
+        },
+      });
+    }
 
     await logAudit(user.id, "UPDATE", "Task", id, `Updated task ${updated.title} -> ${updated.status} (${updated.progressPct}%)`);
     return NextResponse.json({ task: updated });

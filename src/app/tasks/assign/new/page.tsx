@@ -20,14 +20,12 @@ import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 const CATEGORIES = [
-  { key: "Procurement / Material Indent", icon: ShoppingCart },
-  { key: "Bank & Finance", icon: Landmark },
-  { key: "Site Work", icon: HardHat },
-  { key: "Project Work", icon: Building2 },
-  { key: "Accounts & Voucher", icon: FileText },
-  { key: "Vendor / Contractor", icon: Users },
-  { key: "Office / Admin", icon: Briefcase },
-  { key: "Other", icon: LayoutGrid },
+  { key: "Material Supplier", icon: ShoppingCart },
+  { key: "Electrical Supplier", icon: Landmark },
+  { key: "Civil Contractor", icon: HardHat },
+  { key: "Stationery", icon: FileText },
+  { key: "Transport", icon: Briefcase },
+  { key: "Material Procurement", icon: Building2 },
 ];
 
 export default function AssignNewTaskPage() {
@@ -106,6 +104,9 @@ export default function AssignNewTaskPage() {
       body: JSON.stringify({
         title: title.trim(),
         description: fullDesc,
+        category,
+        linkedIndentId: category === "Material Procurement" ? vendorId : null,
+        attachmentUrl: attachmentName || null,
         projectId,
         assignedToId,
         priority,
@@ -135,7 +136,7 @@ export default function AssignNewTaskPage() {
   }
 
   return (
-    <AppShell user={user} title="Assign New Task" backHref="/tasks/assign">
+    <AppShell user={user} title="Add New Task" backHref="/tasks/assign">
       {toast && (
         <div className="mb-3 p-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-between max-w-3xl mx-auto">
           <span>{toast}</span>
@@ -193,20 +194,22 @@ export default function AssignNewTaskPage() {
           </div>
         </div>
 
-        {/* 3 & 4. Project & Vendor */}
+        {/* 3 & 4. Project & Conditional Linked Indent/Vendor */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <label className="block text-xs font-extrabold text-[#08245B] mb-2">3. Related Project / Site *</label>
+            <label className="block text-xs font-extrabold text-[#08245B] mb-2">3. Project / Site *</label>
             <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
-          <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <label className="block text-xs font-extrabold text-[#08245B] mb-2">4. Vendor Selection</label>
-            <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-              {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-          </div>
+          {category === "Material Procurement" && (
+            <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+              <label className="block text-xs font-extrabold text-[#08245B] mb-2">4. Linked Indent / Vendor</label>
+              <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>
+            </div>
+          )}
         </div>
 
         {/* 5 & 6. Assign To & Priority */}
@@ -288,7 +291,7 @@ export default function AssignNewTaskPage() {
             className="py-3 rounded-xl bg-[#0755AD] hover:bg-[#08245B] text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            <span>{submitting ? "Assigning..." : "Assign Task"}</span>
+            <span>{submitting ? "Adding..." : "Add Task"}</span>
           </button>
         </div>
       </form>

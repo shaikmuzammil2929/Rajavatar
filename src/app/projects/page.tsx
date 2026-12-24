@@ -133,7 +133,12 @@ export default function ProjectsPage() {
   const canCreate = (user.roleDef.isMd && user.roleCode !== "MD_2") || user.roleDef.permissions.canCreateProjects;
 
   return (
-    <AppShell user={user} title="Projects" backHref={user.roleDef.defaultRoute}>
+    <AppShell
+      user={user}
+      title="Projects"
+      backHref={user.roleDef.defaultRoute}
+      hangingAction={canCreate ? { label: "Add Project", href: "/projects/new" } : undefined}
+    >
       {/* Top Header Strip */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2.5">

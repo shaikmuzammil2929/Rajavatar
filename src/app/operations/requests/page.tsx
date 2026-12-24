@@ -42,7 +42,9 @@ export default function OfficeRequestsPage() {
   return (
     <AppShell
       user={user}
-      title="Office Requests"
+      title="Office Expense Requests"
+      backHref={user.roleDef.defaultRoute}
+      hangingAction={{ label: "Request Expense", onClick: () => setModalOpen(true) }}
       headerRight={
         <button onClick={() => setModalOpen(true)} className="p-1.5 rounded-full bg-[#FF8500] text-white cursor-pointer">
           <Plus className="w-5 h-5" />
