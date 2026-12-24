@@ -34,6 +34,12 @@ export default function AssignTasksPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [viewingTask, setViewingTask] = useState<any | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editStatus, setEditStatus] = useState("PENDING");
+  const [editPriority, setEditPriority] = useState("MEDIUM");
+  const [editDueDate, setEditDueDate] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -66,13 +72,6 @@ export default function AssignTasksPage() {
   const completed = tasks.filter((t) => t.status === "COMPLETED").length;
   const pendingCount = tasks.filter((t) => t.status === "PENDING").length;
   const canAssign = user.roleCode !== "MD_2";
-
-  const [viewingTask, setViewingTask] = useState<any | null>(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editStatus, setEditStatus] = useState("PENDING");
-  const [editPriority, setEditPriority] = useState("MEDIUM");
-  const [editDueDate, setEditDueDate] = useState("");
-  const [savingEdit, setSavingEdit] = useState(false);
 
   const openViewTask = (t: any) => {
     setViewingTask(t);
