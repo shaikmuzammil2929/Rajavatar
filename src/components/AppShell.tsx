@@ -110,8 +110,8 @@ function getRoleBottomNav(user: AuthenticatedUser) {
       return [
         { label: "Home", href: "/dashboard/employee", icon: Home },
         { label: "Attendance", href: "/employees/attendance", icon: CalendarCheck },
-        { label: "My Projects", href: "/projects", icon: Building2 },
-        { label: "Meetings", href: "/tasks", icon: CheckSquare },
+        { label: "My Projects", href: "/projects", icon: FolderOpen },
+        { label: "Meetings", href: "/tasks", icon: CalendarCheck },
       ];
     default:
       return [
