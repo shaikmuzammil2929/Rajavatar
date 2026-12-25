@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState } from "react";
 import { User, Lock, Eye, EyeOff, LogIn, AlertCircle } from "lucide-react";
 import { ROLES } from "@/lib/roles";
 
@@ -32,7 +31,6 @@ const LOGIN_ROLE_CODES = [
 ];
 
 export default function LoginPage() {
-  const router = useRouter();
   const [selectedRole, setSelectedRole] = useState("MD_1");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -41,13 +39,6 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const availableRoles = ROLES.filter((r) => LOGIN_ROLE_CODES.includes(r.code));
-
-  useEffect(() => {
-    const roleObj = ROLES.find((r) => r.code === selectedRole);
-    if (roleObj?.defaultRoute) {
-      router.prefetch(roleObj.defaultRoute);
-    }
-  }, [selectedRole, router]);
 
   const handleRoleChange = (code: string) => {
     setSelectedRole(code);
@@ -90,7 +81,7 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      router.replace(data.user.defaultRoute || "/dashboard/md");
+      window.location.assign(data.user.defaultRoute || "/dashboard/md");
     } catch {
       setError("Connection failed. Please try again.");
       setLoading(false);
