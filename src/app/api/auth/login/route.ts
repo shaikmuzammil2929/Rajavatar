@@ -70,7 +70,7 @@ export async function POST(req: Request) {
       empCode: user.empCode,
     });
 
-    await logAudit(user.id, "LOGIN", "User", user.id, `Logged in as ${user.roleCode}`);
+    void logAudit(user.id, "LOGIN", "User", user.id, `Logged in as ${user.roleCode}`).catch(() => null);
 
     const roleDef = getRoleDef(user.roleCode);
     const res = NextResponse.json({

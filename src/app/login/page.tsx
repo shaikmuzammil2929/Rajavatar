@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, User, Lock, Eye, EyeOff, LogIn, AlertCircle } from "lucide-react";
+import { User, Lock, Eye, EyeOff, LogIn, AlertCircle } from "lucide-react";
 import { ROLES } from "@/lib/roles";
 
 const DEV_TEST_USERNAMES: Record<string, string> = {
@@ -41,6 +41,13 @@ export default function LoginPage() {
   const [error, setError] = useState("");
 
   const availableRoles = ROLES.filter((r) => LOGIN_ROLE_CODES.includes(r.code));
+
+  useEffect(() => {
+    const roleObj = ROLES.find((r) => r.code === selectedRole);
+    if (roleObj?.defaultRoute) {
+      router.prefetch(roleObj.defaultRoute);
+    }
+  }, [selectedRole, router]);
 
   const handleRoleChange = (code: string) => {
     setSelectedRole(code);
@@ -84,7 +91,6 @@ export default function LoginPage() {
         return;
       }
       router.replace(data.user.defaultRoute || "/dashboard/md");
-      router.refresh();
     } catch {
       setError("Connection failed. Please try again.");
       setLoading(false);
@@ -95,12 +101,11 @@ export default function LoginPage() {
     <div className="h-[100dvh] w-full overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#08245B] via-[#0755AD] to-[#0B3B82] px-4">
       <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-100 p-6 space-y-4">
         <div className="text-center space-y-1.5">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-[#08245B] text-[#FF8500] flex items-center justify-center shadow-md">
-            <Building2 className="w-7 h-7" />
-          </div>
-          <h1 className="text-lg font-extrabold text-[#08245B] tracking-tight">
-            Raja Avatar Construction
-          </h1>
+          <img
+            src="/images/rajavatar-logo.png"
+            alt="Rajavatar Constructions"
+            className="mx-auto h-14 w-auto object-contain"
+          />
           <p className="text-xs font-medium text-slate-500">
             Login to your account
           </p>
