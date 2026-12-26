@@ -37,8 +37,6 @@ export default function SiteSupervisorDashboard() {
     { label: "In Progress", value: inProgress, href: "/tasks?status=IN_PROGRESS", grad: "from-[#16A34A] to-[#0D9488]" },
     { label: "Pending", value: pending, href: "/tasks?status=PENDING", grad: "from-[#FF8500] to-[#F59E0B]" },
     { label: "Material Receipt", value: receiptsPending, href: "/procurement/receipts", grad: "from-[#7C3AED] to-[#6366F1]" },
-    { label: "Site Updates", value: 12, href: "/site-updates", grad: "from-[#06B6D4] to-[#0891B2]" },
-    { label: "Team", value: 5, href: "/projects", grad: "from-[#EC4899] to-[#E11D48]" },
   ];
 
   return (
@@ -71,7 +69,6 @@ export default function SiteSupervisorDashboard() {
             { label: "Raise Indent", href: "/workspace/SS/raise-material-indent", icon: ShoppingCart },
             { label: "Report Issue", href: "/workspace/SS/report-quantity-discrepancy", icon: FileText },
             { label: "Update Task", href: "/tasks", icon: CheckSquare },
-            { label: "Request Payment", href: "/workspace/SS/payment-requests", icon: Wallet },
           ].map((q) => {
             const Icon = q.icon;
             return (

@@ -23,14 +23,11 @@ export default function PayrollPage() {
 
   if (!user) return null;
 
-  const canPrepare = user.roleCode === "HR_ADMIN" || user.roleCode === "MD_1";
-
   return (
     <AppShell
       user={user}
       title="Salary & Payslips"
       backHref="/employees"
-      hangingAction={canPrepare ? { label: "Prepare Payroll", href: "/workspace/HR/prepare-employee-payroll" } : undefined}
     >
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-4 flex items-center justify-between">
         <div>

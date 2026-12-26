@@ -100,12 +100,15 @@ export default function MaterialIndentsPage() {
               <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
-              <input required value={materialName} onChange={(e) => setMaterialName(e.target.value)} placeholder="Material (e.g., Cement - 100 Bags)" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-              <div className="grid grid-cols-2 gap-2">
-                <input type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Qty" className="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-                <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Unit" className="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-              </div>
-              <input type="number" value={estimatedAmount} onChange={(e) => setEstimatedAmount(e.target.value)} placeholder="Est. Amount (₹)" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <input required value={materialName} onChange={(e) => setMaterialName(e.target.value)} placeholder="Material / Item Title (e.g., Cement Bags)" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <textarea
+                required
+                rows={3}
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                placeholder="Description (quantity, grade, delivery site notes...)"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+              />
               <button type="submit" className="w-full py-3 rounded-full bg-[#FF8500] text-white font-bold text-sm cursor-pointer">
                 Submit for MD Approval
               </button>

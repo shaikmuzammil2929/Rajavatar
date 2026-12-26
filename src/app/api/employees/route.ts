@@ -84,6 +84,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ leave }, { status: 201 });
   }
 
+  if (body.action === "REVIEW_LEAVE") {
+    if (!user.roleDef.isMd && !user.roleDef.permissions.canManageHr) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    const nextStatus = body.decision === "APPROVED" ? "APPROVED" : "REJECTED";
+    const updated = await prisma.leaveRequest.update({
+      where: { id: body.leaveId },
+      data: { status: nextStatus },
+    });
+    await prisma.approvalRequest.updateMany({
+      where: { targetEntityId: body.leaveId, type: "LEAVE_REQUEST" },
+      data: { status: nextStatus },
+    });
+    await logAudit(user.id, "UPDATE", "LeaveRequest", updated.id, `${nextStatus} leave request`);
+    return NextResponse.json({ leave: updated });
+  }
+
   if (body.action === "MARK_ATTENDANCE") {
     const today = body.date || new Date().toISOString().slice(0, 10);
     const rec = await prisma.attendanceRecord.upsert({
@@ -224,14 +241,15 @@ export async function POST(req: Request) {
   if (body.action === "CREATE_OFFICE_EXPENSE") {
     const count = await prisma.officeRequest.count();
     const reqNo = `OFC-${String(count + 101).padStart(4, "0")}`;
-    const amt = Number(body.amount) || 0;
+    const amt = Number(body.expectedPayment ?? body.amount) || 0;
+    const desc = String(body.description ?? body.remarks ?? "").trim();
     const item = await prisma.officeRequest.create({
       data: {
         reqNo,
         itemTitle: body.itemTitle,
         category: body.category || "Stationery",
         amount: amt,
-        remarks: body.remarks || "",
+        remarks: desc,
         requestedById: user.id,
         status: "PENDING",
         date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
@@ -247,7 +265,7 @@ export async function POST(req: Request) {
         requestedById: user.id,
         policy: "SINGLE_MD",
         targetEntityId: item.id,
-        remarks: body.remarks || "",
+        remarks: desc,
       },
     });
     return NextResponse.json({ officeRequest: item }, { status: 201 });

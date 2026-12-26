@@ -31,6 +31,8 @@ export default function ContractorsPage() {
   const [payModal, setPayModal] = useState<{ contractor: any; mode: "INITIAL" | "INITIATE" | "REQUEST" } | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [payRemarks, setPayRemarks] = useState("");
+  const [paymentMode, setPaymentMode] = useState("BANK");
+  const [sourceAccount, setSourceAccount] = useState("HDFC Bank");
   const [submitting, setSubmitting] = useState(false);
 
   const load = async () => {
@@ -125,6 +127,8 @@ export default function ContractorsPage() {
         contractorName: payModal.contractor.name,
         projectId: payModal.contractor.projectId,
         amount: Number(payAmount),
+        paymentMethod: paymentMode,
+        bankAccountName: sourceAccount,
         remarks: payRemarks,
       }),
     });
@@ -225,13 +229,6 @@ export default function ContractorsPage() {
                       className="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer flex items-center gap-1"
                     >
                       <Edit3 className="w-3.5 h-3.5" /> Edit Contractor
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPayModal({ contractor: c, mode: "INITIAL" })}
-                      className="px-3 py-1.5 rounded-xl bg-sky-50 text-[#0755AD] text-xs font-bold cursor-pointer"
-                    >
-                      Initial Payment
                     </button>
                     <button
                       type="button"
@@ -348,6 +345,26 @@ export default function ContractorsPage() {
             </div>
             <div className="text-xs font-bold text-slate-600">{payModal.contractor.name}</div>
             <input required type="number" min="1" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder="Amount (₹) *" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            {payModal.mode === "INITIATE" && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Payment Mode</label>
+                  <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option value="BANK">Online / Bank</option>
+                    <option value="CASH">Cash</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Account</label>
+                  <select value={sourceAccount} onChange={(e) => setSourceAccount(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option value="HDFC Bank">HDFC Bank</option>
+                    <option value="ICICI Bank">ICICI Bank</option>
+                    <option value="Company Cash">Company Cash</option>
+                    <option value="MD Cash Holding">MD Cash Holding</option>
+                  </select>
+                </div>
+              </div>
+            )}
             <textarea rows={2} value={payRemarks} onChange={(e) => setPayRemarks(e.target.value)} placeholder="Milestone / Remarks" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
             <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-xl bg-[#0755AD] text-white text-sm font-bold cursor-pointer">
               {submitting ? "Submitting..." : "Submit"}

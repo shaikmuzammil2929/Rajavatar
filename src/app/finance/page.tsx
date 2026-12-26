@@ -35,6 +35,7 @@ export default function FinancePage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [period, setPeriod] = useState<"TOTAL" | "MONTH" | "WEEK" | "TODAY">("MONTH");
 
   const loadData = async () => {
     setLoading(true);
@@ -113,10 +114,39 @@ export default function FinancePage() {
             <p className="text-[11px] text-slate-500">Manage income, expenses, payments and accounts</p>
           </div>
         </div>
-        <span className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#08245B]">
-          This Month
-        </span>
+        <select
+          value={period}
+          onChange={(e) => setPeriod(e.target.value as any)}
+          className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#08245B] cursor-pointer"
+        >
+          <option value="TOTAL">Total</option>
+          <option value="MONTH">This Month</option>
+          <option value="WEEK">This Week</option>
+          <option value="TODAY">Today</option>
+        </select>
       </div>
+
+      {user.roleCode === "MD_2" ? (
+        <div className="space-y-3 mb-6">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-gradient-to-br from-[#16A34A] to-[#0D9488] text-white p-4 shadow-sm">
+              <div className="text-xs font-semibold text-emerald-100">Receivables</div>
+              <div className="text-xl font-extrabold mt-1">{formatINR(summary.receivables, true)}</div>
+            </div>
+            <div className="rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#0755AD] text-white p-4 shadow-sm">
+              <div className="text-xs font-semibold text-sky-100">Cash in Hand</div>
+              <div className="text-xl font-extrabold mt-1">{formatINR(summary.cashBalance, true)}</div>
+            </div>
+          </div>
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <div className="text-xs text-slate-500 font-semibold">Cash &amp; Bank Balance</div>
+            <div className="text-xl font-extrabold text-[#08245B] mt-1">
+              {formatINR(summary.cashBalance + summary.bankBalance, true)}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
 
       {/* 4 Colorful KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
@@ -310,6 +340,8 @@ export default function FinancePage() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </AppShell>
   );
 }

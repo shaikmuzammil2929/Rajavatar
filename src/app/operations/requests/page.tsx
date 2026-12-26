@@ -13,9 +13,14 @@ export default function OfficeRequestsPage() {
   const [requests, setRequests] = useState<any[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [itemTitle, setItemTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [expectedPayment, setExpectedPayment] = useState("");
 
   const load = async () => {
-    const [meRes, opRes] = await Promise.all([fetch("/api/auth/me"), fetch("/api/operations")]);
+    const [meRes, opRes] = await Promise.all([
+      fetch("/api/auth/me", { credentials: "include" }),
+      fetch("/api/operations", { credentials: "include" }),
+    ]);
     if (meRes.status === 401) return router.push("/login");
     setUser((await meRes.json()).user);
     setRequests((await opRes.json()).officeRequests || []);
@@ -27,13 +32,21 @@ export default function OfficeRequestsPage() {
 
   const addRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    await fetch("/api/operations", {
+    await fetch("/api/employees", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "ADD_OFFICE_REQUEST", itemTitle }),
+      credentials: "include",
+      body: JSON.stringify({
+        action: "CREATE_OFFICE_EXPENSE",
+        itemTitle,
+        description,
+        expectedPayment: Number(expectedPayment) || 0,
+      }),
     });
     setModalOpen(false);
     setItemTitle("");
+    setDescription("");
+    setExpectedPayment("");
     await load();
   };
 
@@ -71,7 +84,18 @@ export default function OfficeRequestsPage() {
               <button onClick={() => setModalOpen(false)}><X className="w-5 h-5 text-slate-400" /></button>
             </div>
             <form onSubmit={addRequest} className="space-y-3">
-              <input required value={itemTitle} onChange={(e) => setItemTitle(e.target.value)} placeholder="Item / Service (e.g., A4 Paper - 5 Reams)" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Title *</label>
+                <input required value={itemTitle} onChange={(e) => setItemTitle(e.target.value)} placeholder="e.g., A4 Paper & Printer Toner" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Description *</label>
+                <textarea required rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Enter request details" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Expected Payment (₹) *</label>
+                <input required type="number" min="0" value={expectedPayment} onChange={(e) => setExpectedPayment(e.target.value)} placeholder="e.g., 2500" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
               <button type="submit" className="w-full py-3 rounded-full bg-[#0755AD] text-white font-bold text-sm cursor-pointer">Submit Request</button>
             </form>
           </div>

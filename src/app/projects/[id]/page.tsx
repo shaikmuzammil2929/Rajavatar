@@ -10,6 +10,8 @@ import {
   Camera,
   FileBarChart,
   Layers,
+  Pause,
+  Play,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { formatINR, getStatusBadgeClass, humanizeStatus } from "@/lib/format";
@@ -25,6 +27,7 @@ export default function ProjectDetailsPage() {
   const [tab, setTab] = useState("Overview");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [togglingPause, setTogglingPause] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -53,6 +56,27 @@ export default function ProjectDetailsPage() {
     return <PageError error={error || "Project not found."} onRetry={load} onBackToLogin={() => router.push("/login")} />;
   }
 
+  const canManageProject = user.roleCode === "MD_1" || user.roleDef.permissions.canCreateProjects;
+  const isPaused = project.status === "ON_HOLD";
+
+  const togglePauseProject = async () => {
+    setTogglingPause(true);
+    try {
+      const nextStatus = isPaused ? "ONGOING" : "ON_HOLD";
+      const res = await fetch(`/api/projects/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (res.ok) {
+        await load();
+      }
+    } finally {
+      setTogglingPause(false);
+    }
+  };
+
   return (
     <AppShell user={user} title="Project Details" backHref="/projects">
       {/* Top Project Card */}
@@ -77,13 +101,30 @@ export default function ProjectDetailsPage() {
             <MapPin className="w-3.5 h-3.5 text-[#0755AD]" />
             <span>{project.location}</span>
           </div>
-          <span
-            className={`inline-block mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
-              project.status
-            )}`}
-          >
-            {humanizeStatus(project.status)}
-          </span>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <span
+              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                project.status
+              )}`}
+            >
+              {humanizeStatus(project.status)}
+            </span>
+            {canManageProject && (
+              <button
+                type="button"
+                disabled={togglingPause}
+                onClick={togglePauseProject}
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition ${
+                  isPaused
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                    : "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
+                }`}
+              >
+                {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                {togglingPause ? "Updating..." : isPaused ? "Resume Project" : "Pause Project"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -107,17 +148,20 @@ export default function ProjectDetailsPage() {
       {tab === "Overview" && (
         <div className="space-y-3">
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              Project Report
+            </div>
             <div className="grid grid-cols-2 gap-4 pb-3 border-b border-slate-100">
               <div>
-                <div className="text-xs text-slate-500">Project Value</div>
-                <div className="text-lg font-extrabold text-[#08245B]">
-                  {formatINR(project.totalValue, true)}
+                <div className="text-xs text-slate-500">Expenses</div>
+                <div className="text-lg font-extrabold text-[#0755AD]">
+                  {formatINR(project.spentAmount, true)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-500">Spent</div>
-                <div className="text-lg font-extrabold text-[#0755AD]">
-                  {formatINR(project.spentAmount, true)}
+                <div className="text-xs text-slate-500">Receivables</div>
+                <div className="text-lg font-extrabold text-emerald-700">
+                  {formatINR(Math.max(0, (project.totalValue || 0) - (project.spentAmount || 0)), true)}
                 </div>
               </div>
             </div>

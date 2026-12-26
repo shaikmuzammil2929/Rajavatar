@@ -74,28 +74,24 @@ export default function DeliveriesPage() {
               </span>
             </div>
 
-            {d.status !== "DELIVERED" && (
-              <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
-                {d.status === "PENDING" && (
-                  <button
-                    type="button"
-                    onClick={() => updateStatus(d.id, "IN_PROGRESS")}
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#0755AD] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <Truck className="w-4 h-4" /> Confirm Vendor &amp; Dispatch
-                  </button>
-                )}
-                {d.status === "IN_PROGRESS" && (
-                  <button
-                    type="button"
-                    onClick={() => updateStatus(d.id, "DELIVERED")}
-                    className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-4 h-4" /> Submit POD & Mark Delivered
-                  </button>
-                )}
-              </div>
-            )}
+            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100">
+              {d.status === "PENDING" && (
+                <button
+                  type="button"
+                  onClick={() => updateStatus(d.id, "IN_PROGRESS")}
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#0755AD] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Truck className="w-4 h-4" /> Confirm Vendor
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => router.push("/procurement/indents")}
+                className="flex-1 py-2 px-3 rounded-xl border border-[#0755AD] text-[#0755AD] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" /> View Indent
+              </button>
+            </div>
           </div>
         ))}
       </div>

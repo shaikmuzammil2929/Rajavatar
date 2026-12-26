@@ -42,6 +42,8 @@ export default function VendorsPage() {
   const [name, setName] = useState("");
   const [categories, setCategories] = useState("Cement, Steel");
   const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [selectedVendor, setSelectedVendor] = useState<any | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -74,12 +76,13 @@ export default function VendorsPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ action: "CREATE_VENDOR", name, categories, phone }),
+      body: JSON.stringify({ action: "CREATE_VENDOR", name, categories, phone, address }),
     });
     if (res.ok) {
       setModalOpen(false);
       setName("");
       setPhone("");
+      setAddress("");
       await load();
     }
   };
@@ -283,9 +286,18 @@ export default function VendorsPage() {
                     <div className="text-[10px] text-slate-500 truncate">{v.categories}</div>
                   </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="text-xs font-extrabold text-[#08245B]">{formatINR(v.totalPurchases, true)}</div>
-                  <div className="text-[10px] font-bold text-rose-600">Due: {formatINR(v.outstandingBalance, true)}</div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="text-right">
+                    <div className="text-xs font-extrabold text-[#08245B]">{formatINR(v.totalPurchases, true)}</div>
+                    <div className="text-[10px] font-bold text-rose-600">Due: {formatINR(v.outstandingBalance, true)}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVendor(v)}
+                    className="px-2.5 py-1 rounded-full bg-[#0755AD] text-white text-[10px] font-bold cursor-pointer"
+                  >
+                    View
+                  </button>
                 </div>
               </div>
             ))}
@@ -316,10 +328,48 @@ export default function VendorsPage() {
               <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Vendor Name *" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
               <input value={categories} onChange={(e) => setCategories(e.target.value)} placeholder="Materials Supplied" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
               <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone Number *" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <textarea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Vendor Address *" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
               <button type="submit" className="w-full py-3 rounded-full bg-[#0755AD] text-white font-bold text-sm cursor-pointer">
                 Save Vendor
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {selectedVendor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[85dvh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 className="text-base font-extrabold text-[#08245B]">{selectedVendor.name} — History</h3>
+              <button type="button" onClick={() => setSelectedVendor(null)}><X className="w-5 h-5 text-slate-400 cursor-pointer" /></button>
+            </div>
+            <div className="text-xs text-slate-600 space-y-1 bg-slate-50 p-3 rounded-xl">
+              <div><strong>Code:</strong> {selectedVendor.code} • <strong>Materials:</strong> {selectedVendor.categories}</div>
+              <div><strong>Phone:</strong> {selectedVendor.phone}</div>
+              {selectedVendor.address && <div><strong>Address:</strong> {selectedVendor.address}</div>}
+              <div className="grid grid-cols-3 gap-2 pt-2">
+                <div><span className="text-slate-400">Purchases</span><div className="font-extrabold text-[#08245B]">{formatINR(selectedVendor.totalPurchases)}</div></div>
+                <div><span className="text-slate-400">Paid</span><div className="font-extrabold text-emerald-700">{formatINR(selectedVendor.totalPayments)}</div></div>
+                <div><span className="text-slate-400">Due</span><div className="font-extrabold text-rose-700">{formatINR(selectedVendor.outstandingBalance)}</div></div>
+              </div>
+            </div>
+            <div className="text-xs font-extrabold text-[#08245B]">Purchase Orders</div>
+            <div className="space-y-2">
+              {pos.filter((p) => p.vendorId === selectedVendor.id).length === 0 ? (
+                <p className="text-xs text-slate-500">No purchase orders recorded for this vendor.</p>
+              ) : (
+                pos.filter((p) => p.vendorId === selectedVendor.id).map((p) => (
+                  <div key={p.id} className="p-2.5 rounded-xl bg-slate-50 flex justify-between text-xs">
+                    <div>
+                      <div className="font-bold text-[#08245B]">{p.poNo}</div>
+                      <div className="text-slate-500">{p.project?.name} • {p.orderDate}</div>
+                    </div>
+                    <div className="text-right font-extrabold text-[#08245B]">{formatINR(p.totalAmount)}</div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -35,7 +35,6 @@ export default function HrDashboard() {
   ];
 
   const quickActions = [
-    { label: "Add Employee", href: "/workspace/HR/add-employee", icon: UserPlus },
     { label: "Attendance", href: "/workspace/HR/attendance", icon: CheckSquare },
     { label: "Prepare Payroll", href: "/workspace/HR/prepare-employee-payroll", icon: FileText },
     { label: "Office Request", href: "/workspace/HR/office-expense-request", icon: FileText },

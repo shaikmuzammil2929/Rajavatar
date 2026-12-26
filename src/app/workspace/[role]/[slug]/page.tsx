@@ -239,9 +239,10 @@ function resolveTileTarget(role: string, label: string, currentSlug?: string): s
     const rd = roleScreens.find((s) => s.slug === "report-quantity-discrepancy" || s.slug === "material-receipt");
     if (rd) return `/workspace/${role}/${rd.slug}`;
   }
-  if (clean === "request payment" || clean === "contractor request") {
+  if (clean === "request payment" || clean === "contractor request" || clean === "payment request") {
     const cp = roleScreens.find((s) => s.slug === "contractor-payment-request" || s.slug === "payment-requests");
     if (cp) return `/workspace/${role}/${cp.slug}`;
+    return "/contractor/billing";
   }
   if (clean === "update work" || clean === "update project" || (clean === "update" && currentSlug === "my-projects")) {
     const up = roleScreens.find((s) => s.slug === "update-project-progress");
@@ -561,12 +562,20 @@ export default function DynamicScreenPage() {
     }
   };
 
+  const hangingAction =
+    role === "MD1" && slug === "contractor-payments"
+      ? { label: "Initiate Payment", href: "/workspace/MD1/contractor-payment-detail" }
+      : role === "ACC" && slug === "vouchers"
+      ? { label: "Create Voucher", href: "/workspace/ACC/create-voucher" }
+      : undefined;
+
   return (
     <AppShell
       user={user}
       title={screen.title}
       backHref={user.roleDef.defaultRoute}
       isHomeDashboard={screen.home}
+      hangingAction={hangingAction}
     >
       {toast && (
         <div className="mb-3 p-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-between">

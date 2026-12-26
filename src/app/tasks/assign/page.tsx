@@ -147,23 +147,15 @@ export default function AssignTasksPage() {
         )}
       </div>
 
-      {/* 4 Colorful KPI Cards */}
-      <div className="grid grid-cols-4 gap-2 mb-3">
-        <div className="rounded-2xl bg-gradient-to-br from-[#0284C7] to-[#0755AD] text-white p-2.5 sm:p-3 shadow-sm">
-          <div className="text-lg font-extrabold leading-none">{tasks.length}</div>
-          <div className="text-[10px] font-semibold mt-1">Total Tasks</div>
-        </div>
-        <div className="rounded-2xl bg-gradient-to-br from-[#16A34A] to-[#0D9488] text-white p-2.5 sm:p-3 shadow-sm">
+      {/* 2 Summary KPI Cards (Processing & Pending) */}
+      <div className="grid grid-cols-2 gap-2.5 mb-3">
+        <div className="rounded-2xl bg-gradient-to-br from-[#16A34A] to-[#0D9488] text-white p-3 shadow-sm">
           <div className="text-lg font-extrabold leading-none">{inProgress}</div>
-          <div className="text-[10px] font-semibold mt-1">Processing</div>
+          <div className="text-[11px] font-semibold mt-1">Processing</div>
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#6366F1] text-white p-2.5 sm:p-3 shadow-sm">
-          <div className="text-lg font-extrabold leading-none">{completed}</div>
-          <div className="text-[10px] font-semibold mt-1">Completed</div>
-        </div>
-        <div className="rounded-2xl bg-gradient-to-br from-[#FF8500] to-[#F59E0B] text-white p-2.5 sm:p-3 shadow-sm">
+        <div className="rounded-2xl bg-gradient-to-br from-[#FF8500] to-[#F59E0B] text-white p-3 shadow-sm">
           <div className="text-lg font-extrabold leading-none">{pendingCount}</div>
-          <div className="text-[10px] font-semibold mt-1">Pending</div>
+          <div className="text-[11px] font-semibold mt-1">Pending</div>
         </div>
       </div>
 

@@ -23,6 +23,9 @@ export default function AddProjectPage() {
   const [siteSupervisorId, setSiteSupervisorId] = useState("");
   const [description, setDescription] = useState("");
   const [docName, setDocName] = useState("");
+  const [ownerPhone, setOwnerPhone] = useState("");
+  const [projectDp, setProjectDp] = useState("");
+  const [projectDpName, setProjectDpName] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const load = async () => {
@@ -62,6 +65,8 @@ export default function AddProjectPage() {
         targetDate: targetDate || "31 Dec 2026",
         projectHeadId: projectHeadId || undefined,
         siteSupervisorId: siteSupervisorId || undefined,
+        ownerPhone: ownerPhone.trim() || undefined,
+        imageUrl: projectDp || undefined,
         description: docName ? `${description} (Doc: ${docName})`.trim() : description,
       }),
     });
@@ -173,6 +178,44 @@ export default function AddProjectPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Enter project details"
+            className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0755AD]/25"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-extrabold text-[#08245B] mb-1.5">Project picture (DP)</label>
+          <label className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white flex items-center gap-3 text-sm font-semibold text-[#08245B] cursor-pointer hover:border-[#0755AD] transition">
+            {projectDp ? (
+              <img src={projectDp} alt="Project preview" className="w-10 h-10 rounded-lg object-cover border border-slate-200" />
+            ) : (
+              <Upload className="w-4 h-4 text-[#0755AD]" />
+            )}
+            <span className="truncate">{projectDpName || "Upload project picture (DP)"}</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setProjectDpName(file.name);
+                const reader = new FileReader();
+                reader.onload = () => {
+                  if (typeof reader.result === "string") setProjectDp(reader.result);
+                };
+                reader.readAsDataURL(file);
+              }}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        <div>
+          <label className="block text-xs font-extrabold text-[#08245B] mb-1.5">Owner number</label>
+          <input
+            type="tel"
+            value={ownerPhone}
+            onChange={(e) => setOwnerPhone(e.target.value)}
+            placeholder="Enter owner mobile number"
             className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0755AD]/25"
           />
         </div>

@@ -53,6 +53,8 @@ export async function POST(req: Request) {
       status,
       projectHeadId,
       siteSupervisorId,
+      imageUrl,
+      ownerPhone,
     } = body;
     if (!name || !location) {
       return NextResponse.json({ error: "Project name and site address are required." }, { status: 400 });
@@ -60,6 +62,12 @@ export async function POST(req: Request) {
 
     const count = await prisma.project.count();
     const code = `PRJ-${String(count + 1).padStart(3, "0")}`;
+    const fullDescription = [
+      description ? String(description).trim() : "",
+      ownerPhone ? `Owner Phone: ${String(ownerPhone).trim()}` : "",
+    ]
+      .filter(Boolean)
+      .join(" | ");
 
     const project = await prisma.project.create({
       data: {
@@ -73,8 +81,8 @@ export async function POST(req: Request) {
         spentAmount: 0,
         startDate: startDate || "01 Feb 2026",
         targetDate: targetDate || "31 Dec 2026",
-        imageUrl: "/images/project-1.svg",
-        description: description || "",
+        imageUrl: typeof imageUrl === "string" && imageUrl.trim() ? imageUrl.trim() : "/images/project-1.svg",
+        description: fullDescription,
       },
     });
 

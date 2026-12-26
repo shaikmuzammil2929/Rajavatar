@@ -60,12 +60,14 @@ export default function SiteUpdatesPage() {
         ))}
       </div>
 
-      <button
-        onClick={() => setModalOpen(true)}
-        className="w-full py-3 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-      >
-        <Camera className="w-4 h-4" /> + Add Site Update
-      </button>
+      {user.roleCode === "SITE_SUPERVISOR" && (
+        <button
+          onClick={() => setModalOpen(true)}
+          className="w-full py-3 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF6B00] text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Camera className="w-4 h-4" /> + Add Site Update
+        </button>
+      )}
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">

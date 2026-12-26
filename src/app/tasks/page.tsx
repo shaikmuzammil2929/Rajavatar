@@ -44,6 +44,7 @@ export default function TasksPage() {
   // Update Task Status Modal State (matching image copy 25.png)
   const [activeTask, setActiveTask] = useState<any | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<"COMPLETED" | "POSTPONED">("COMPLETED");
+  const [statusNotes, setStatusNotes] = useState("");
   const [proofFiles, setProofFiles] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState("");
@@ -99,6 +100,7 @@ export default function TasksPage() {
           id: activeTask.id,
           status: nextStatus,
           progressPct: nextProgress,
+          remarks: statusNotes.trim() || undefined,
         }),
       });
       if (res.ok) {
@@ -111,6 +113,7 @@ export default function TasksPage() {
         setToast(`${activeTask.taskCode} updated to ${selectedStatus === "COMPLETED" ? "Completed" : "Postponed"}!`);
         setActiveTask(null);
         setProofFiles([]);
+        setStatusNotes("");
       } else {
         const d = await res.json().catch(() => null);
         setToast(d?.error || "Failed to update task status.");
@@ -145,7 +148,6 @@ export default function TasksPage() {
     { key: "TODAY", label: "Today", icon: Calendar },
     { key: "URGENT", label: "Urgent", icon: Flame },
     { key: "OVERDUE", label: "Overdue", icon: Clock },
-    { key: "UPCOMING", label: "Upcoming", icon: Calendar },
     { key: "COMPLETED", label: "Completed", icon: CheckCircle2 },
   ];
 
@@ -160,7 +162,6 @@ export default function TasksPage() {
     if (chip === "TODAY") return t.dueDate?.toLowerCase().includes("today") || t.status === "IN_PROGRESS";
     if (chip === "URGENT") return t.priority === "HIGH" && t.status !== "COMPLETED";
     if (chip === "OVERDUE") return t.status === "PENDING";
-    if (chip === "UPCOMING") return t.status === "PENDING" || t.status === "NOT_STARTED";
     if (chip === "COMPLETED") return t.status === "COMPLETED";
     return true;
   });
@@ -205,8 +206,8 @@ export default function TasksPage() {
         </button>
       </div>
 
-      {/* 6 Horizontal Filter Chips */}
-      <div className="grid grid-cols-6 gap-1.5 mb-4">
+      {/* 5 Horizontal Filter Chips */}
+      <div className="grid grid-cols-5 gap-1.5 mb-4">
         {filterChips.map((c) => {
           const Icon = c.icon;
           const active = chip === c.key;
@@ -391,6 +392,18 @@ export default function TasksPage() {
                   </span>
                 </button>
               </div>
+            </div>
+
+            {/* Description / Notes */}
+            <div className="mb-4">
+              <label className="block text-xs font-bold text-slate-800 mb-1.5">Description</label>
+              <textarea
+                rows={2}
+                value={statusNotes}
+                onChange={(e) => setStatusNotes(e.target.value)}
+                placeholder="Enter progress notes or remarks..."
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#0755AD]/25"
+              />
             </div>
 
             {/* Upload Proof */}
