@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Plus, X } from "lucide-react";
+import { Camera, Plus, X, Upload } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { uploadFileToS3 } from "@/lib/uploadClient";
 import type { AuthenticatedUser } from "@/lib/auth";
 
 export default function SiteUpdatesPage() {
@@ -15,6 +16,8 @@ export default function SiteUpdatesPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [projectId, setProjectId] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const load = async () => {
     const [meRes, taskRes] = await Promise.all([fetch("/api/auth/me"), fetch("/api/tasks")]);
@@ -35,11 +38,13 @@ export default function SiteUpdatesPage() {
     await fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "ADD_SITE_UPDATE", projectId, title, description }),
+      credentials: "include",
+      body: JSON.stringify({ action: "ADD_SITE_UPDATE", projectId, title, description, photoUrl: photoUrl || undefined }),
     });
     setModalOpen(false);
     setTitle("");
     setDescription("");
+    setPhotoUrl("");
     await load();
   };
 
@@ -50,7 +55,11 @@ export default function SiteUpdatesPage() {
       <div className="space-y-3 mb-5">
         {updates.map((u) => (
           <div key={u.id} className="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center gap-3.5">
-            <img src="/images/project-1.svg" alt={u.title} className="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <img
+              src={u.photoUrl && u.photoUrl.startsWith("http") ? u.photoUrl : "/images/project-1.svg"}
+              alt={u.title}
+              className="w-16 h-16 rounded-xl object-cover shrink-0"
+            />
             <div className="min-w-0">
               <div className="font-extrabold text-[#08245B] text-sm">{u.title}</div>
               <div className="text-xs text-slate-600 mt-0.5">{u.description}</div>
@@ -82,7 +91,27 @@ export default function SiteUpdatesPage() {
               </select>
               <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Location / Floor (e.g., Block A - 5th Floor)" className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
               <textarea required rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Work progress details..." className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-              <button type="submit" className="w-full py-3 rounded-full bg-[#0755AD] text-white font-bold text-sm cursor-pointer">
+              <label className="w-full px-3 py-2.5 rounded-xl border border-dashed border-slate-300 flex items-center gap-2 text-xs font-bold text-[#0755AD] cursor-pointer">
+                <Upload className="w-4 h-4" />
+                <span>{uploadingPhoto ? "Uploading photo to AWS S3..." : photoUrl ? "Site Photo Uploaded (S3)" : "Upload Site Photo (AWS S3)"}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setUploadingPhoto(true);
+                    try {
+                      const res = await uploadFileToS3(file, "site-updates");
+                      setPhotoUrl(res.url);
+                    } finally {
+                      setUploadingPhoto(false);
+                    }
+                  }}
+                />
+              </label>
+              <button type="submit" disabled={uploadingPhoto} className="w-full py-3 rounded-full bg-[#0755AD] text-white font-bold text-sm cursor-pointer disabled:opacity-60">
                 Post Site Update
               </button>
             </form>

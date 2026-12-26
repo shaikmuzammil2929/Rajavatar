@@ -27,6 +27,7 @@ import {
   mapUserRoleToCatalogRole,
 } from "@/lib/screensCatalog";
 import { safeFetchJson } from "@/lib/clientFetch";
+import { uploadFileToS3 } from "@/lib/uploadClient";
 import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
@@ -849,16 +850,30 @@ export default function DynamicScreenPage() {
                 ) : kind === "upload" ? (
                   <label className="flex items-center justify-center gap-2 border-2 border-dashed border-slate-300 rounded-xl p-3 text-xs font-bold text-[#0755AD] cursor-pointer">
                     <Upload className="w-4 h-4" />
-                    <span>{fields[label] || placeholder}</span>
+                    <span className="truncate">{fields[`${label}__name`] || fields[label] || placeholder}</span>
                     <input
                       type="file"
                       disabled={isReadOnlyMd2}
-                      onChange={(e) =>
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
                         setFields((prev) => ({
                           ...prev,
-                          [label]: e.target.files?.[0]?.name || "File attached",
-                        }))
-                      }
+                          [`${label}__name`]: "Uploading to AWS S3...",
+                        }));
+                        try {
+                          const uploaded = await uploadFileToS3(file, `workspace/${role.toLowerCase()}`);
+                          setFields((prev) => ({
+                            ...prev,
+                            [label]: uploaded.url,
+                            [`${label}__name`]: `${file.name} (S3)`,
+                          }));
+                          setToast(`Uploaded ${file.name} to AWS S3.`);
+                        } catch (err: any) {
+                          setFields((prev) => ({ ...prev, [`${label}__name`]: "" }));
+                          setToast(err?.message || "S3 upload failed.");
+                        }
+                      }}
                       className="hidden"
                     />
                   </label>

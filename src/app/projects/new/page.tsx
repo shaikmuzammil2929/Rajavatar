@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Upload, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { safeFetchJson } from "@/lib/clientFetch";
+import { uploadFileToS3 } from "@/lib/uploadClient";
 import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
@@ -23,9 +24,12 @@ export default function AddProjectPage() {
   const [siteSupervisorId, setSiteSupervisorId] = useState("");
   const [description, setDescription] = useState("");
   const [docName, setDocName] = useState("");
+  const [docUrl, setDocUrl] = useState("");
   const [ownerPhone, setOwnerPhone] = useState("");
   const [projectDp, setProjectDp] = useState("");
   const [projectDpName, setProjectDpName] = useState("");
+  const [uploadingDp, setUploadingDp] = useState(false);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const load = async () => {
@@ -67,7 +71,7 @@ export default function AddProjectPage() {
         siteSupervisorId: siteSupervisorId || undefined,
         ownerPhone: ownerPhone.trim() || undefined,
         imageUrl: projectDp || undefined,
-        description: docName ? `${description} (Doc: ${docName})`.trim() : description,
+        description: docUrl ? `${description} (Doc: ${docUrl})`.trim() : docName ? `${description} (Doc: ${docName})`.trim() : description,
       }),
     });
     if (res.ok) {
@@ -190,19 +194,25 @@ export default function AddProjectPage() {
             ) : (
               <Upload className="w-4 h-4 text-[#0755AD]" />
             )}
-            <span className="truncate">{projectDpName || "Upload project picture (DP)"}</span>
+            <span className="truncate">
+              {uploadingDp ? "Uploading to AWS S3..." : projectDpName || "Upload project picture (DP)"}
+            </span>
             <input
               type="file"
               accept="image/*"
-              onChange={(e) => {
+              onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
                 setProjectDpName(file.name);
-                const reader = new FileReader();
-                reader.onload = () => {
-                  if (typeof reader.result === "string") setProjectDp(reader.result);
-                };
-                reader.readAsDataURL(file);
+                setUploadingDp(true);
+                try {
+                  const uploaded = await uploadFileToS3(file, "projects");
+                  setProjectDp(uploaded.url);
+                } catch (err: any) {
+                  alert(err?.message || "Failed to upload picture to S3");
+                } finally {
+                  setUploadingDp(false);
+                }
               }}
               className="hidden"
             />
@@ -224,10 +234,23 @@ export default function AddProjectPage() {
           <label className="block text-xs font-extrabold text-[#08245B] mb-1.5">Project documents</label>
           <label className="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-white flex items-center gap-2.5 text-sm font-semibold text-[#08245B] cursor-pointer hover:border-[#0755AD] transition">
             <Upload className="w-4 h-4 text-[#0755AD]" />
-            <span>{docName || "Upload file"}</span>
+            <span>{uploadingDoc ? "Uploading to AWS S3..." : docName || "Upload file"}</span>
             <input
               type="file"
-              onChange={(e) => setDocName(e.target.files?.[0]?.name || "")}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setDocName(file.name);
+                setUploadingDoc(true);
+                try {
+                  const uploaded = await uploadFileToS3(file, "project-docs");
+                  setDocUrl(uploaded.url);
+                } catch (err: any) {
+                  alert(err?.message || "Failed to upload document to S3");
+                } finally {
+                  setUploadingDoc(false);
+                }
+              }}
               className="hidden"
             />
           </label>

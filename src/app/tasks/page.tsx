@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { safeFetchJson } from "@/lib/clientFetch";
+import { uploadFileToS3 } from "@/lib/uploadClient";
 import { PageLoading, PageError } from "@/components/PageState";
 import type { AuthenticatedUser } from "@/lib/auth";
 
@@ -46,6 +47,7 @@ export default function TasksPage() {
   const [selectedStatus, setSelectedStatus] = useState<"COMPLETED" | "POSTPONED">("COMPLETED");
   const [statusNotes, setStatusNotes] = useState("");
   const [proofFiles, setProofFiles] = useState<string[]>([]);
+  const [uploadingProof, setUploadingProof] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -80,10 +82,22 @@ export default function TasksPage() {
     load();
   }, []);
 
-  const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    const urls = files.map((f) => URL.createObjectURL(f));
-    setProofFiles((prev) => [...prev, ...urls]);
+    if (files.length === 0) return;
+    setUploadingProof(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const f of files) {
+        const res = await uploadFileToS3(f, "task-proofs");
+        uploadedUrls.push(res.url);
+      }
+      setProofFiles((prev) => [...prev, ...uploadedUrls]);
+    } catch (err: any) {
+      setToast(err?.message || "Failed to upload proof to AWS S3.");
+    } finally {
+      setUploadingProof(false);
+    }
   };
 
   const handleUpdateStatus = async () => {
@@ -101,6 +115,7 @@ export default function TasksPage() {
           status: nextStatus,
           progressPct: nextProgress,
           remarks: statusNotes.trim() || undefined,
+          attachmentUrl: proofFiles[0] || undefined,
         }),
       });
       if (res.ok) {
@@ -413,7 +428,9 @@ export default function TasksPage() {
               </div>
               <label className="block border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center cursor-pointer hover:border-[#0755AD] transition mb-3">
                 <Upload className="w-6 h-6 text-[#0755AD] mx-auto mb-1" />
-                <div className="text-xs font-bold text-[#0755AD]">Upload Photo / Document</div>
+                <div className="text-xs font-bold text-[#0755AD]">
+                  {uploadingProof ? "Uploading to AWS S3..." : "Upload Photo / Document"}
+                </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">
                   Add site photos, bill, or proof (JPG, PNG, PDF - Max 10 MB)
                 </div>
